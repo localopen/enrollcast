@@ -1,3 +1,5 @@
+# enrollcast (development version)
+
 # enrollcast 0.2.0
 
 * `swing_schedule()` now moves classes up and adds a new entry class every
