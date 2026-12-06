@@ -515,7 +515,9 @@ run_projection <- function(
 #'   year column, output years are `1` to `horizon`.
 #'
 #' @return A long data frame with columns `year`, `grade`, and `enrollment`,
-#'   covering the projected years only.
+#'   covering the projected years only. Enrollment is not rounded: values are
+#'   expected counts and can be fractional, so round only for presentation.
+#'   Projections carry no margin of error; see `vignette("enrollcast")`.
 #' @export
 #'
 #' @examples

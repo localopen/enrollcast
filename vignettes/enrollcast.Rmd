@@ -88,6 +88,103 @@ combined <- rbind(observed, projection)
 head(combined)
 ```
 
+## What a projection can and can't tell you
+
+A projection from `enrollcast` answers one question: what happens to
+enrollment if each grade keeps passing students to the next at the rates you
+estimated, and the entry grade arrives at the numbers you supplied? The result
+is a scenario built on those two inputs, and its accuracy is unknown.
+
+### There is no margin of error
+
+`project_enrollment()` returns one number per grade and year. It gives no
+prediction interval, standard error, or range, and the package does not
+measure how accurate past projections were. The decimals in the output come
+from arithmetic and do not mean the numbers are precise. To see how far off
+the method has been for your data, project years you have already observed
+and compare (see "Checking a projection against history" below).
+
+### Ratios are assumed to stay the same
+
+With `ratios`, `project_enrollment()` applies the same progression ratios in
+every projected year. In the example above, grade 1 is always 0.925 of the
+previous year's kindergarten class: 125 x 0.925 = 115.625 in 2025 and
+130 x 0.925 = 120.25 in 2026. The projection does not account for anything
+that changes how students move between grades after the base year, such as a
+boundary change, a nearby school opening or closing, new charter seats, a
+change in retention policy, or a shift in migration.
+
+A summarized ratio reflects every year in the history you give it. A year with
+a boundary change, a closure, or pandemic disruption can pull it away from what
+you expect next. Use `n_years` to drop older transitions, choose a summary
+method that gives unusual years less weight, or edit the ratios table before
+projecting. `n_years` counts year-to-year transitions, so `n_years = 3` uses
+four consecutive years of data.
+
+Ratios from small groups are noisy. In a grade of 20, two students moving away
+changes that year's ratio by 0.1. Projections for small schools will move more
+from year to year than projections for a district.
+
+To let ratios change over the horizon, pass a list of ratios tables or
+matrices to `swing_schedule()`, or build a schedule yourself (see the
+Schedules section of `?project_enrollment`).
+
+### Entry numbers drive long horizons
+
+`enrollcast` does not project the entry grade. You supply its value for each
+year. If you leave `entry` as `NULL`, the base-year value is held flat for
+every projected year, with a warning. Each entry class then moves up by the
+ratios, so the base year's grades drop out of the projection one at a time.
+Once the horizon reaches the number of grades, nothing from the base year is
+left: in a K to 12 projection, year 13 onward depends only on your entry
+numbers and the ratios. The further out you project, the more the result
+depends on where the entry numbers came from.
+
+### Enrollment is fractional on purpose
+
+Enrollment is not rounded. Each value is an expected count, so a grade can
+show 95.81579 students. Keep unrounded values for any further calculation and
+round only for presentation. Rounded grades will not always add up to the
+rounded total, so round the total from the unrounded grades.
+
+### Separate projections are not reconciled
+
+`project_enrollment()` projects one grade-by-year series. Projections for
+different schools are not reconciled with each other or with a projection of
+the district or city total, so summed school projections can differ from a
+total projected directly. Movement between schools, sectors, or programs shows
+up only through each school's own ratios. Targets you give a schedule,
+including the swing and recovery totals in `swing_schedule()`, are applied as
+given: the grades are rescaled to hit them, and nothing checks whether the
+targets are realistic.
+
+### Checking a projection against history
+
+Hold back the most recent observed year, project it from the years before,
+and compare. Here the kindergarten value is the observed 2023 class, so
+kindergarten matches exactly and any error comes from the ratios.
+
+```{r}
+train <- history[history$year <= 2022, ]
+held_out <- history[history$year == 2023, c("grade", "enrollment")]
+backtest <- project_enrollment(
+  base = train[train$year == 2022, c("year", "grade", "enrollment")],
+  ratios = progression_ratios(train),
+  horizon = 1,
+  entry = held_out$enrollment[held_out$grade == "K"]
+)
+backtest$observed <- held_out$enrollment[
+  match(backtest$grade, held_out$grade)
+]
+backtest$error <- backtest$enrollment - backtest$observed
+backtest
+```
+
+Grade 1 comes out 5.5 students high. The kindergarten to grade 1 ratio was
+0.95 from 2021 to 2022 and fell to 0.9 the next year. With a longer history,
+repeat this for several held-out years and horizons, using the summary method
+and `n_years` you plan to use, before quoting a projection in a budget.
+
 ## Modeling a school modernization swing
 
 A school that moves to temporary space during a modernization (a "swing")

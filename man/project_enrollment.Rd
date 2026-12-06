@@ -46,7 +46,9 @@ year column, output years are \code{1} to \code{horizon}.}
 }
 \value{
 A long data frame with columns \code{year}, \code{grade}, and \code{enrollment},
-covering the projected years only.
+covering the projected years only. Enrollment is not rounded: values are
+expected counts and can be fractional, so round only for presentation.
+Projections carry no margin of error; see \code{vignette("enrollcast")}.
 }
 \description{
 Projects grade-level enrollment forward any number of years with the grade

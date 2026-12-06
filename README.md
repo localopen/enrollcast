@@ -79,6 +79,11 @@ projection
 #> 9 2026     2  111.90607
 ```
 
+Projected enrollment is not rounded, and a projection carries no margin
+of error. Read [what a projection can and can’t tell
+you](https://localopen.github.io/enrollcast/articles/enrollcast.html#what-a-projection-can-and-cant-tell-you)
+before using one in a budget.
+
 Inspect the underlying projection matrix at any time:
 
 ``` r
