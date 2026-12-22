@@ -21,6 +21,7 @@ Imports:
     rlang (>= 1.0.0),
     stats
 Suggests:
+    hedgehog,
     knitr,
     rmarkdown,
     testthat (>= 3.2.0)
