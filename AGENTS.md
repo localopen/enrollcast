@@ -64,6 +64,25 @@ and map when projecting multiple schools or sectors.
   building, which keeps them out of the pages, the sitemap, and `search.json`.
   A new root-level `*.md` will be published unless it is added to that step.
 
+## Contributor checklist
+
+- Use the [Tidyverse Style Guide](https://style.tidyverse.org/) for naming and
+  layout, and [R Packages (2e)](https://r-pkgs.org/) for package organization;
+  project-specific rules here take precedence.
+- Prefer descriptive domain names such as `grade_order`, `projection_matrix`,
+  and `current_enrollment` over abbreviations. Keep public names stable.
+- Organize helpers by responsibility and keep public entry points easy to find;
+  do not split files merely to reduce their line count.
+- Validate and coerce inputs at API boundaries, then pass clean, named inputs to
+  focused computational helpers. Preserve validation and error order.
+- Comment on why non-obvious invariants hold, not on what the next line does;
+  keep user-facing behavior documented in roxygen.
+- Treat condition classes, messages, warning timing, return types, and snapshots
+  as behavior. Add regression coverage before refactoring subtle logic.
+- Before submitting, inspect the diff, run `air format .`, and run focused tests
+  followed by `devtools::test()` (and broader checks when warranted). Investigate
+  lint findings rather than applying automatic fixes blindly.
+
 ## Code and tests
 
 - Do not add a dependency without maintainer approval.
