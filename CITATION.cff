@@ -89,6 +89,17 @@ references:
   year: '2026'
   doi: 10.32614/R.manuals
 - type: software
+  title: 'hedgehog: Property-Based Testing'
+  notes: Suggests
+  url: https://github.com/hedgehogqa
+  repository: https://CRAN.R-project.org/package=hedgehog
+  authors:
+  - family-names: Campbell
+    given-names: Huw
+    email: huw.campbell@gmail.com
+  year: '2025'
+  doi: 10.32614/CRAN.package.hedgehog
+- type: software
   title: 'knitr: A General-Purpose Package for Dynamic Report Generation in R'
   notes: Suggests
   url: https://yihui.org/knitr/
