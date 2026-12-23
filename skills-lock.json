@@ -1,0 +1,110 @@
+{
+  "skills": {
+    "create-release-checklist": {
+      "commit": "2cacc6651c71834cdfa2055be63642c743669c2a",
+      "computedHash": "d8845dde5e8edf925e1e5fa3b03777f263354cbf03ea5d425b5126e8c2606d26",
+      "skillPath": "open-source/create-release-checklist/SKILL.md",
+      "source": "posit-dev/skills",
+      "sourceType": "github"
+    },
+    "critical-code-reviewer": {
+      "commit": "2cacc6651c71834cdfa2055be63642c743669c2a",
+      "computedHash": "fc4b39debb784ac1f59a5af9a16b021ad7f935a9ff9c0dc5d6b16f00ae233e37",
+      "skillPath": "posit-dev/critical-code-reviewer/SKILL.md",
+      "source": "posit-dev/skills",
+      "sourceType": "github"
+    },
+    "describe-design": {
+      "commit": "2cacc6651c71834cdfa2055be63642c743669c2a",
+      "computedHash": "dd7366f7068c6dca08f82d8e46f592d74d0eafb41402d6a4d69589e13975b44a",
+      "skillPath": "posit-dev/describe-design/SKILL.md",
+      "source": "posit-dev/skills",
+      "sourceType": "github"
+    },
+    "implement": {
+      "commit": "2cacc6651c71834cdfa2055be63642c743669c2a",
+      "computedHash": "3ecbc0dc1a37f5684b6272d234de8e6d4a6de4bae0446252555328b9271bb0f9",
+      "skillPath": "posit-dev/implement/SKILL.md",
+      "source": "posit-dev/skills",
+      "sourceType": "github"
+    },
+    "new-work": {
+      "commit": "2cacc6651c71834cdfa2055be63642c743669c2a",
+      "computedHash": "f312a0d67de6ce209b29995ad73fb1ef7bc982ca7efdbbcfcd273f231cc2a39b",
+      "skillPath": "posit-dev/new-work/SKILL.md",
+      "source": "posit-dev/skills",
+      "sourceType": "github"
+    },
+    "r-cli": {
+      "commit": "2cacc6651c71834cdfa2055be63642c743669c2a",
+      "computedHash": "62a0923ff672ba343388ce0edc9bdc17d44a30f27528945eee41f6caf59c3372",
+      "skillPath": "r-lib/r-cli/SKILL.md",
+      "source": "posit-dev/skills",
+      "sourceType": "github"
+    },
+    "r-cran-extrachecks": {
+      "commit": "2cacc6651c71834cdfa2055be63642c743669c2a",
+      "computedHash": "05e497152b93f131ae5efcda67192debecb8a30f5937b05ed1965e5fa3f66265",
+      "skillPath": "r-lib/r-cran-extrachecks/SKILL.md",
+      "source": "posit-dev/skills",
+      "sourceType": "github"
+    },
+    "r-cran-status": {
+      "commit": "2cacc6651c71834cdfa2055be63642c743669c2a",
+      "computedHash": "3d9928ed00b8053fa5079822cfd70e461c39cbdc7bf6e4cf680e4ba4ea4d8df8",
+      "skillPath": "r-lib/r-cran-status/SKILL.md",
+      "source": "posit-dev/skills",
+      "sourceType": "github"
+    },
+    "r-lifecycle": {
+      "commit": "2cacc6651c71834cdfa2055be63642c743669c2a",
+      "computedHash": "f916858b748a8ab06a8fdcf1f7b33b2b6f5852eca9fcde7618cff6f60100f33d",
+      "skillPath": "r-lib/r-lifecycle/SKILL.md",
+      "source": "posit-dev/skills",
+      "sourceType": "github"
+    },
+    "r-package-development": {
+      "commit": "2cacc6651c71834cdfa2055be63642c743669c2a",
+      "computedHash": "8235c155c9bb6dffb715bbbb2883f082da9921f11f32a4af9de2183da8f4c293",
+      "skillPath": "r-lib/r-package-development/SKILL.md",
+      "source": "posit-dev/skills",
+      "sourceType": "github"
+    },
+    "r-testthat": {
+      "commit": "2cacc6651c71834cdfa2055be63642c743669c2a",
+      "computedHash": "0b3f3ade7429d59de077e11f016f8dda63cb766e5f44342f9863199b02638e9c",
+      "skillPath": "r-lib/r-testthat/SKILL.md",
+      "source": "posit-dev/skills",
+      "sourceType": "github"
+    },
+    "r-tidyverse-style": {
+      "commit": "2cacc6651c71834cdfa2055be63642c743669c2a",
+      "computedHash": "b95927c42edfbdd2593f29a38d776bf0d1e190c8e9770c558c245220b03c510e",
+      "skillPath": "r-lib/r-tidyverse-style/SKILL.md",
+      "source": "posit-dev/skills",
+      "sourceType": "github"
+    },
+    "release-post": {
+      "commit": "2cacc6651c71834cdfa2055be63642c743669c2a",
+      "computedHash": "4d9f9ed39418757c0be2bdd8d246036d2b2cb4bfbf0b170043ee40becfb47bf5",
+      "skillPath": "open-source/release-post/SKILL.md",
+      "source": "posit-dev/skills",
+      "sourceType": "github"
+    },
+    "review-testing": {
+      "commit": "2cacc6651c71834cdfa2055be63642c743669c2a",
+      "computedHash": "0a6e61a159676a995ef8f05335eedaf17e4f22bf18fc085ef6bddf61b1be4a7a",
+      "skillPath": "posit-dev/review-testing/SKILL.md",
+      "source": "posit-dev/skills",
+      "sourceType": "github"
+    },
+    "working-on": {
+      "commit": "2cacc6651c71834cdfa2055be63642c743669c2a",
+      "computedHash": "aadcbfaff78ad859becb35ad13f27e52c921726e6fd6ff76a16dcaed8e9e0828",
+      "skillPath": "posit-dev/working-on/SKILL.md",
+      "source": "posit-dev/skills",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}
