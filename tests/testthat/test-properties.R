@@ -74,7 +74,7 @@ test_that("output has one row per grade and projected year", {
         entry = entry,
         start_year = 2020L
       )
-      expect_identical(names(p), c("year", "grade", "enrollment"))
+      expect_named(p, c("year", "grade", "enrollment"))
       expect_identical(
         p$year,
         rep(2020L + seq_along(entry), each = length(grades))
