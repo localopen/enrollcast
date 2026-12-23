@@ -126,14 +126,16 @@ check_projection_grades <- function(
   from,
   to,
   grade_order,
+  from_index,
+  to_index,
   call = rlang::caller_env()
 ) {
-  G <- length(grade_order)
-  if (G < 2) {
+  grade_count <- length(grade_order)
+  if (grade_count < 2) {
     ec_abort(
       c(
         "A projection matrix needs at least 2 grades.",
-        "x" = "Found {.val {G}} grade{?s}.",
+        "x" = "Found {.val {grade_count}} grade{?s}.",
         "i" = "Supply a longer series via {.arg ratios} or {.arg grade_order}."
       ),
       class = "enrollcast_error_too_few_grades",
@@ -141,9 +143,7 @@ check_projection_grades <- function(
     )
   }
 
-  ii <- match(to, grade_order)
-  jj <- match(from, grade_order)
-  if (anyNA(ii) || anyNA(jj)) {
+  if (anyNA(to_index) || anyNA(from_index)) {
     unknown <- setdiff(unique(c(from, to)), grade_order)
     ec_abort(
       c(
@@ -182,9 +182,11 @@ check_subdiagonal <- function(
   from,
   to,
   grade_order,
+  from_index,
+  to_index,
   call = rlang::caller_env()
 ) {
-  bad <- which(match(to, grade_order) != match(from, grade_order) + 1L)
+  bad <- which(to_index != from_index + 1L)
   if (length(bad)) {
     pairs <- paste0(from[bad], " -> ", to[bad])
     ec_abort(
@@ -273,16 +275,24 @@ progression_matrix <- function(ratios, grade_order = NULL) {
     check_grade_order_arg(grade_order)
   }
 
-  check_projection_grades(from, to, grade_order)
-  check_subdiagonal(from, to, grade_order)
+  from_index <- match(from, grade_order)
+  to_index <- match(to, grade_order)
+  check_projection_grades(
+    from,
+    to,
+    grade_order,
+    from_index,
+    to_index
+  )
+  check_subdiagonal(from, to, grade_order, from_index, to_index)
   warn_na_ratios(ratios$ratio)
 
-  M <- matrix(
+  projection_matrix <- matrix(
     0,
     nrow = length(grade_order),
     ncol = length(grade_order),
     dimnames = list(grade_order, grade_order)
   )
-  M[cbind(match(to, grade_order), match(from, grade_order))] <- ratios$ratio
-  M
+  projection_matrix[cbind(to_index, from_index)] <- ratios$ratio
+  projection_matrix
 }

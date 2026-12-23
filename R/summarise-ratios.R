@@ -56,25 +56,12 @@ check_weights_shape <- function(weights, R, call = rlang::caller_env()) {
   }
 }
 
-check_ratio_weights <- function(
-  R,
-  method,
-  weights,
-  call = rlang::caller_env()
-) {
-  check_weights_supplied(method, weights, call = call)
-  if (method != "weighted") {
-    return(invisible())
-  }
-  check_weights_values(weights, call = call)
-  check_weights_shape(weights, R, call = call)
-}
-
 summarise_ratio_row <- function(x, method, weights) {
-  if (all(is.na(x))) {
+  observed <- !is.na(x)
+  if (!any(observed)) {
     return(NA_real_)
   }
-  if (method == "weighted" && sum(weights[!is.na(x)]) == 0) {
+  if (method == "weighted" && sum(weights[observed]) == 0) {
     return(NA_real_)
   }
   switch(
@@ -83,8 +70,8 @@ summarise_ratio_row <- function(x, method, weights) {
     median = stats::median(x, na.rm = TRUE),
     geometric = exp(mean(log(x), na.rm = TRUE)),
     last = {
-      nn <- x[!is.na(x)]
-      nn[[length(nn)]]
+      observed_values <- x[observed]
+      observed_values[[length(observed_values)]]
     },
     weighted = stats::weighted.mean(x, w = weights, na.rm = TRUE)
   )
@@ -97,9 +84,13 @@ summarise_ratios <- function(
   weights = NULL,
   call = rlang::caller_env()
 ) {
-  check_ratio_weights(R, method, weights, call = call)
-  # `weights` is aligned most-recent -> oldest; rows of R run oldest ->
-  # newest, so reverse to line the weights up with the columns.
-  weights <- rev(weights)
+  check_weights_supplied(method, weights, call = call)
+  if (method == "weighted") {
+    check_weights_values(weights, call = call)
+    check_weights_shape(weights, R, call = call)
+    # `weights` is aligned most-recent -> oldest; rows of R run oldest ->
+    # newest, so reverse to line the weights up with the columns.
+    weights <- rev(weights)
+  }
   apply(R, 1, summarise_ratio_row, method = method, weights = weights)
 }

@@ -54,12 +54,20 @@ swing_matrix <- function(ratios, grade_order, call = rlang::caller_env()) {
     return(progression_matrix(ratios, grade_order))
   }
   what <- "Each {.arg ratios} matrix"
-  m <- check_step_matrix(list(matrix = ratios), what = what, call = call)
-  go <- check_step_dimnames(m, what = what, call = call)
+  projection_matrix <- check_projection_matrix(
+    ratios,
+    what = what,
+    call = call
+  )
+  matrix_grade_order <- check_step_dimnames(
+    projection_matrix,
+    what = what,
+    call = call
+  )
   if (!is.null(grade_order)) {
     grade_order <- as.character(grade_order)
     check_grade_order_arg(grade_order, call = call)
-    if (!identical(go, grade_order)) {
+    if (!identical(matrix_grade_order, grade_order)) {
       ec_abort(
         "Projection matrix dimnames must match {.arg grade_order} in order.",
         class = "enrollcast_error_schedule_inconsistent",
@@ -67,7 +75,7 @@ swing_matrix <- function(ratios, grade_order, call = rlang::caller_env()) {
       )
     }
   }
-  m
+  projection_matrix
 }
 
 # Resolve a single reusable input or one table/matrix for every projected year.
@@ -96,9 +104,9 @@ swing_matrices <- function(
     grade_order = grade_order,
     call = call
   )
-  orders <- lapply(matrices, rownames)
+  grade_orders <- lapply(matrices, rownames)
   check_schedule_orders(
-    orders,
+    grade_orders,
     what = "All {.arg ratios} matrices",
     call = call
   )
@@ -184,12 +192,15 @@ swing_schedule <- function(
       class = "enrollcast_error_entry_required"
     )
   }
-  entry_vals <- as_entry_vector(entry, horizon)
-  targets <- c(rep(list("base"), swing_years), as.list(recovery))
-  lapply(seq_len(horizon), function(h) {
-    step <- list(matrix = matrices[[h]], entry = entry_vals[[h]])
-    if (h <= length(targets)) {
-      step$total <- targets[[h]]
+  entry_by_year <- as_entry_vector(entry, horizon)
+  target_totals <- c(rep(list("base"), swing_years), as.list(recovery))
+  lapply(seq_len(horizon), function(year_index) {
+    step <- list(
+      matrix = matrices[[year_index]],
+      entry = entry_by_year[[year_index]]
+    )
+    if (year_index <= length(target_totals)) {
+      step$total <- target_totals[[year_index]]
     }
     step
   })
