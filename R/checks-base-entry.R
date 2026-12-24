@@ -11,9 +11,9 @@ coerce_base_vector <- function(base, call = rlang::caller_env()) {
         call = call
       )
     }
-    v <- stats::setNames(base$enrollment, grade)
+    base_values <- stats::setNames(base$enrollment, grade)
   } else if (is.numeric(base) && !is.null(names(base))) {
-    v <- base
+    base_values <- base
   } else {
     ec_abort(
       c(
@@ -27,18 +27,18 @@ coerce_base_vector <- function(base, call = rlang::caller_env()) {
       call = call
     )
   }
-  v
+  base_values
 }
 
-check_base_values <- function(v, call = rlang::caller_env()) {
-  if (anyNA(v) || !all(is.finite(v))) {
+check_base_values <- function(base_values, call = rlang::caller_env()) {
+  if (anyNA(base_values) || !all(is.finite(base_values))) {
     ec_abort(
       "{.arg base} enrollment must be numeric, finite, and non-missing.",
       class = "enrollcast_error_base_values",
       call = call
     )
   }
-  if (any(v < 0)) {
+  if (any(base_values < 0)) {
     ec_abort(
       "{.arg base} enrollment must be non-negative.",
       class = "enrollcast_error_base_negative",
@@ -47,15 +47,19 @@ check_base_values <- function(v, call = rlang::caller_env()) {
   }
 }
 
-align_base_grades <- function(v, go, call = rlang::caller_env()) {
-  if (!has_unique_names(names(v))) {
+align_base_grades <- function(
+  base_values,
+  grade_order,
+  call = rlang::caller_env()
+) {
+  if (!has_unique_names(names(base_values))) {
     ec_abort(
       "{.arg base} grade names must be present and unique.",
       class = "enrollcast_error_base_grade_names",
       call = call
     )
   }
-  missing <- setdiff(go, names(v))
+  missing <- setdiff(grade_order, names(base_values))
   if (length(missing)) {
     ec_abort(
       "{.arg base} is missing enrollment for grade{?s}: {.field {missing}}.",
@@ -63,7 +67,7 @@ align_base_grades <- function(v, go, call = rlang::caller_env()) {
       call = call
     )
   }
-  extra <- setdiff(names(v), go)
+  extra <- setdiff(names(base_values), grade_order)
   if (length(extra)) {
     ec_warn(
       paste0(
@@ -73,14 +77,18 @@ align_base_grades <- function(v, go, call = rlang::caller_env()) {
       class = "enrollcast_warning_base_extra"
     )
   }
-  v[go]
+  base_values[grade_order]
 }
 
-# Coerce `base` to a named numeric vector ordered by `go`.
-as_base_vector <- function(base, go, call = rlang::caller_env()) {
-  v <- coerce_base_vector(base, call = call)
-  check_base_values(v, call = call)
-  align_base_grades(v, go, call = call)
+# Coerce `base` to a named numeric vector ordered by `grade_order`.
+as_base_vector <- function(
+  base,
+  grade_order,
+  call = rlang::caller_env()
+) {
+  base_values <- coerce_base_vector(base, call = call)
+  check_base_values(base_values, call = call)
+  align_base_grades(base_values, grade_order, call = call)
 }
 
 # Year label derived from `base`: the single integer-like value of a `year`

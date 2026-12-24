@@ -10,6 +10,11 @@ is_count <- function(x) {
   is_whole_number(x, min = 1)
 }
 
+# TRUE if `x` is one finite, non-negative numeric value.
+is_nonnegative_scalar <- function(x) {
+  is.numeric(x) && length(x) == 1 && is.finite(x) && x >= 0
+}
+
 # TRUE if `x` has no missing, empty, or duplicated elements.
 has_unique_names <- function(x) {
   !anyNA(x) && all(nzchar(x)) && !anyDuplicated(x)

@@ -38,7 +38,7 @@ check_start_year <- function(start_year, call = rlang::caller_env()) {
 entry_values <- function(
   entry,
   horizon,
-  base_vec,
+  base_enrollment,
   entry_grade,
   call = rlang::caller_env()
 ) {
@@ -48,26 +48,20 @@ entry_values <- function(
         "{.arg entry} not supplied.",
         "i" = paste0(
           "Holding entry grade {.field {entry_grade}} constant at ",
-          "{.val {base_vec[[entry_grade]]}} for all {horizon} ",
+          "{.val {base_enrollment[[entry_grade]]}} for all {horizon} ",
           "projected year{?s}."
         )
       ),
       class = "enrollcast_warning_entry_missing"
     )
-    return(rep(base_vec[[entry_grade]], horizon))
+    return(rep(base_enrollment[[entry_grade]], horizon))
   }
   as_entry_vector(entry, horizon, call = call)
 }
 
 # Validate one step's entry value (NULL or one finite, non-negative number).
 check_step_entry <- function(entry, call = rlang::caller_env()) {
-  if (
-    !is.null(entry) &&
-      !(is.numeric(entry) &&
-        length(entry) == 1 &&
-        is.finite(entry) &&
-        entry >= 0)
-  ) {
+  if (!is.null(entry) && !is_nonnegative_scalar(entry)) {
     ec_abort(
       c(
         paste0(
@@ -87,10 +81,7 @@ check_step_total <- function(total, call = rlang::caller_env()) {
   if (
     !is.null(total) &&
       !identical(total, "base") &&
-      !(is.numeric(total) &&
-        length(total) == 1 &&
-        is.finite(total) &&
-        total >= 0)
+      !is_nonnegative_scalar(total)
   ) {
     ec_abort(
       paste0(
@@ -104,25 +95,11 @@ check_step_total <- function(total, call = rlang::caller_env()) {
 }
 
 # `what` names the matrix in messages, so swing_schedule() can blame `ratios`.
-check_step_matrix <- function(
-  step,
+check_projection_matrix <- function(
+  m,
   what = "Each {.arg schedule} step {.field matrix}",
   call = rlang::caller_env()
 ) {
-  if (!is.list(step) || is.null(step$matrix)) {
-    ec_abort(
-      c(
-        paste0(
-          "Each {.arg schedule} step must be a ",
-          "{.cls list} with a {.field matrix} element."
-        ),
-        "x" = "Got {.obj_type_friendly {step}}."
-      ),
-      class = "enrollcast_error_step_shape",
-      call = call
-    )
-  }
-  m <- step$matrix
   if (!is.matrix(m) || nrow(m) != ncol(m)) {
     ec_abort(
       c(
@@ -151,14 +128,31 @@ check_step_matrix <- function(
   m
 }
 
+check_step_matrix <- function(step, call = rlang::caller_env()) {
+  if (!is.list(step) || is.null(step$matrix)) {
+    ec_abort(
+      c(
+        paste0(
+          "Each {.arg schedule} step must be a ",
+          "{.cls list} with a {.field matrix} element."
+        ),
+        "x" = "Got {.obj_type_friendly {step}}."
+      ),
+      class = "enrollcast_error_step_shape",
+      call = call
+    )
+  }
+  check_projection_matrix(step$matrix, call = call)
+}
+
 check_step_dimnames <- function(
   m,
   what = "Each {.arg schedule} step {.field matrix}",
   call = rlang::caller_env()
 ) {
-  rn <- rownames(m)
-  cn <- colnames(m)
-  if (is.null(rn) || is.null(cn)) {
+  row_names <- rownames(m)
+  column_names <- colnames(m)
+  if (is.null(row_names) || is.null(column_names)) {
     ec_abort(
       c(
         paste0(
@@ -172,7 +166,7 @@ check_step_dimnames <- function(
       call = call
     )
   }
-  if (!has_unique_names(rn) || !identical(rn, cn)) {
+  if (!has_unique_names(row_names) || !identical(row_names, column_names)) {
     ec_abort(
       c(
         paste0(
@@ -181,24 +175,24 @@ check_step_dimnames <- function(
           "unique, identical row and column names in the same order."
         ),
         "x" = paste0(
-          "Row names {.val {rn}} and column names ",
-          "{.val {cn}} are invalid or do not match."
+          "Row names {.val {row_names}} and column names ",
+          "{.val {column_names}} are invalid or do not match."
         )
       ),
       class = "enrollcast_error_step_dimnames",
       call = call
     )
   }
-  rn
+  row_names
 }
 
 # Validate one projection step; return its grade order.
 check_step <- function(step, call = rlang::caller_env()) {
-  m <- check_step_matrix(step, call = call)
-  go <- check_step_dimnames(m, call = call)
+  projection_matrix <- check_step_matrix(step, call = call)
+  grade_order <- check_step_dimnames(projection_matrix, call = call)
   check_step_entry(step$entry, call = call)
   check_step_total(step[["total"]], call = call)
-  go
+  grade_order
 }
 
 # Check the shared grade order for a sequence of projection matrices.
@@ -207,8 +201,8 @@ check_schedule_orders <- function(
   what = "All {.arg schedule} step matrices",
   call = rlang::caller_env()
 ) {
-  go <- orders[[1]]
-  differing <- which(!vapply(orders, identical, logical(1), go))
+  grade_order <- orders[[1]]
+  differing <- which(!vapply(orders, identical, logical(1), grade_order))
   if (length(differing) > 0) {
     ec_abort(
       c(
@@ -217,7 +211,7 @@ check_schedule_orders <- function(
           " must share ",
           "the same grade dimnames in the same order."
         ),
-        "i" = "Step 1 grades: {.val {go}}.",
+        "i" = "Step 1 grades: {.val {grade_order}}.",
         "x" = paste0(
           "{cli::qty(length(differing))}Differing ",
           "step{?s}: {.val {differing}}."
@@ -227,7 +221,7 @@ check_schedule_orders <- function(
       call = call
     )
   }
-  go
+  grade_order
 }
 
 # Validate a user-supplied projection schedule; return its grade order.
@@ -247,7 +241,7 @@ check_schedule <- function(schedule, call = rlang::caller_env()) {
     )
   }
   orders <- lapply(schedule, check_step, call = call)
-  go <- check_schedule_orders(orders, call = call)
+  grade_order <- check_schedule_orders(orders, call = call)
 
   missing_by_step <- vapply(
     schedule,
@@ -275,7 +269,7 @@ check_schedule <- function(schedule, call = rlang::caller_env()) {
       class = "enrollcast_warning_schedule_na"
     )
   }
-  go
+  grade_order
 }
 
 # Resolve the per-year steps, base vector, and horizon for a schedule call.
@@ -303,7 +297,7 @@ prepare_schedule_projection <- function(
       call = call
     )
   }
-  go <- check_schedule(schedule, call = call)
+  grade_order <- check_schedule(schedule, call = call)
   if (is.null(horizon)) {
     horizon <- length(schedule)
   } else {
@@ -324,7 +318,7 @@ prepare_schedule_projection <- function(
   }
   list(
     steps = schedule,
-    n = as_base_vector(base, go, call = call),
+    base_enrollment = as_base_vector(base, grade_order, call = call),
     horizon = horizon
   )
 }
@@ -348,14 +342,20 @@ prepare_ratio_projection <- function(
     )
   }
   horizon <- check_horizon(horizon, call = call)
-  m <- progression_matrix(ratios)
-  go <- rownames(m)
-  n <- as_base_vector(base, go, call = call)
-  entry_vals <- entry_values(entry, horizon, n, go[1], call = call)
-  steps <- lapply(seq_len(horizon), function(h) {
-    list(matrix = m, entry = entry_vals[[h]])
+  projection_matrix <- progression_matrix(ratios)
+  grade_order <- rownames(projection_matrix)
+  base_enrollment <- as_base_vector(base, grade_order, call = call)
+  entry_by_year <- entry_values(
+    entry,
+    horizon,
+    base_enrollment,
+    grade_order[1],
+    call = call
+  )
+  steps <- lapply(seq_len(horizon), function(year_index) {
+    list(matrix = projection_matrix, entry = entry_by_year[[year_index]])
   })
-  list(steps = steps, n = n, horizon = horizon)
+  list(steps = steps, base_enrollment = base_enrollment, horizon = horizon)
 }
 
 # Output-year labels: derived from start_year or base$year, else 1..horizon.
@@ -430,32 +430,43 @@ rescale_to_total <- function(total, n, year, call = rlang::caller_env()) {
 # are recorded and carried into the next step.
 run_projection <- function(
   steps,
-  base_vec,
+  base_enrollment,
   out_years,
   call = rlang::caller_env()
 ) {
-  go <- names(base_vec)
-  entry_grade <- go[1]
-  n <- base_vec
-  out <- matrix(NA_real_, nrow = length(go), ncol = length(out_years))
-  for (h in seq_along(out_years)) {
-    n <- drop(steps[[h]]$matrix %*% n)
-    if (!is.null(steps[[h]]$entry)) {
-      n[entry_grade] <- steps[[h]]$entry
+  grade_order <- names(base_enrollment)
+  entry_grade <- grade_order[1]
+  current_enrollment <- base_enrollment
+  projected <- matrix(
+    NA_real_,
+    nrow = length(grade_order),
+    ncol = length(out_years)
+  )
+  base_total <- sum(base_enrollment)
+  for (year_index in seq_along(out_years)) {
+    step <- steps[[year_index]]
+    current_enrollment <- drop(step$matrix %*% current_enrollment)
+    if (!is.null(step$entry)) {
+      current_enrollment[entry_grade] <- step$entry
     }
-    total <- steps[[h]][["total"]]
+    total <- step[["total"]]
     if (!is.null(total)) {
       if (identical(total, "base")) {
-        total <- sum(base_vec)
+        total <- base_total
       }
-      n <- rescale_to_total(total, n, out_years[[h]], call = call)
+      current_enrollment <- rescale_to_total(
+        total,
+        current_enrollment,
+        out_years[[year_index]],
+        call = call
+      )
     }
-    out[, h] <- n
+    projected[, year_index] <- current_enrollment
   }
   data.frame(
-    year = rep(out_years, each = length(go)),
-    grade = rep(go, times = length(out_years)),
-    enrollment = as.vector(out)
+    year = rep(out_years, each = length(grade_order)),
+    grade = rep(grade_order, times = length(out_years)),
+    enrollment = as.vector(projected)
   )
 }
 
@@ -544,5 +555,5 @@ project_enrollment <- function(
     prepare_ratio_projection(base, ratios, entry, horizon)
   }
   out_years <- resolve_out_years(base, start_year, prep$horizon)
-  run_projection(prep$steps, prep$n, out_years)
+  run_projection(prep$steps, prep$base_enrollment, out_years)
 }

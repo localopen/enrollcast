@@ -31,19 +31,20 @@ check_enrollment_values <- function(
   enrollment,
   call = rlang::caller_env()
 ) {
-  if (!is.numeric(data[[enrollment]])) {
+  enrollment_values <- data[[enrollment]]
+  if (!is.numeric(enrollment_values)) {
     ec_abort(
       c(
         "The {.field {enrollment}} column of {.arg data} must be numeric.",
-        "x" = "{.field {enrollment}} is {.cls {class(data[[enrollment]])}}."
+        "x" = "{.field {enrollment}} is {.cls {class(enrollment_values)}}."
       ),
       class = "enrollcast_error_enrollment_type",
       call = call
     )
   }
 
-  invalid_enrollment <- is.infinite(data[[enrollment]]) |
-    is.nan(data[[enrollment]])
+  invalid_enrollment <- is.infinite(enrollment_values) |
+    is.nan(enrollment_values)
   if (any(invalid_enrollment)) {
     ec_abort(
       c(
@@ -58,12 +59,13 @@ check_enrollment_values <- function(
     )
   }
 
-  if (any(data[[enrollment]] < 0, na.rm = TRUE)) {
+  negative_enrollment <- enrollment_values < 0
+  if (any(negative_enrollment, na.rm = TRUE)) {
     ec_abort(
       c(
         "The {.field {enrollment}} column of {.arg data} must be non-negative.",
         "x" = paste0(
-          "Found {sum(data[[enrollment]] < 0, na.rm = TRUE)} ",
+          "Found {sum(negative_enrollment, na.rm = TRUE)} ",
           "negative value{?s}."
         )
       ),
@@ -74,21 +76,24 @@ check_enrollment_values <- function(
 }
 
 check_enrollment_grades <- function(data, grade, call = rlang::caller_env()) {
-  if (anyNA(data[[grade]])) {
+  grade_values <- data[[grade]]
+  missing_grades <- is.na(grade_values)
+  if (any(missing_grades)) {
     ec_abort(
       c(
         paste0(
           "The {.field {grade}} column of {.arg data} ",
           "must not contain missing values."
         ),
-        "x" = "Found {sum(is.na(data[[grade]]))} missing value{?s}."
+        "x" = "Found {sum(missing_grades)} missing value{?s}."
       ),
       class = "enrollcast_error_grade_na",
       call = call
     )
   }
 
-  if (length(unique(as.character(data[[grade]]))) < 2) {
+  grade_count <- length(unique(as.character(grade_values)))
+  if (grade_count < 2) {
     ec_abort(
       c(
         paste0(
@@ -97,7 +102,7 @@ check_enrollment_grades <- function(data, grade, call = rlang::caller_env()) {
         ),
         "x" = paste0(
           "The {.field {grade}} column has ",
-          "{length(unique(as.character(data[[grade]])))} grade{?s}."
+          "{grade_count} grade{?s}."
         )
       ),
       class = "enrollcast_error_too_few_grades",
@@ -148,10 +153,14 @@ prepare_enrollment <- function(
   # Honour an explicit grade_order even for an already-ordered factor; otherwise
   # trust the ordered factor's levels (dropping any that are unused).
   if (!is.ordered(data[[grade]]) || !is.null(grade_order)) {
-    go <- resolve_grade_order(data[[grade]], grade_order, call = call)
+    resolved_grade_order <- resolve_grade_order(
+      data[[grade]],
+      grade_order,
+      call = call
+    )
     data[[grade]] <- factor(
       as.character(data[[grade]]),
-      levels = go,
+      levels = resolved_grade_order,
       ordered = TRUE
     )
   } else {
@@ -169,7 +178,7 @@ enrollment_matrix <- function(
   enrollment,
   call = rlang::caller_env()
 ) {
-  if (anyDuplicated(data[, c(grade, year)]) > 0) {
+  if (anyDuplicated(data[, c(grade, year)])) {
     ec_abort(
       c(
         "{.arg data} must have one row per grade per year.",
@@ -192,13 +201,13 @@ enrollment_matrix <- function(
 transition_ratios <- function(w, call = rlang::caller_env()) {
   years <- as.numeric(colnames(w))
   year_differences <- diff(years)
-  trans <- which(year_differences == 1)
-  if (length(trans) == 0) {
+  source_columns <- which(year_differences == 1)
+  if (length(source_columns) == 0) {
     ec_abort(
       c(
         "Cannot compute progression ratios without consecutive years.",
         "x" = "{.arg data} has no adjacent year pair.",
-        "i" = "Years present: {.val {as.numeric(colnames(w))}}."
+        "i" = "Years present: {.val {years}}."
       ),
       class = "enrollcast_error_no_transitions",
       call = call
@@ -218,7 +227,9 @@ transition_ratios <- function(w, call = rlang::caller_env()) {
     )
   }
 
-  w[-1, trans + 1, drop = FALSE] / w[-nrow(w), trans, drop = FALSE]
+  destination_columns <- source_columns + 1L
+  w[-1, destination_columns, drop = FALSE] /
+    w[-nrow(w), source_columns, drop = FALSE]
 }
 
 # Validate the optional n_years argument.
@@ -309,14 +320,19 @@ progression_ratios <- function(
 ) {
   method <- match.arg(method)
   check_n_years(n_years)
-  clean <- prepare_enrollment(data, year, grade, enrollment, grade_order)
-  w <- enrollment_matrix(clean, year, grade, enrollment)
-  r <- transition_ratios(w)
+  prepared <- prepare_enrollment(data, year, grade, enrollment, grade_order)
+  enrollment_by_grade_year <- enrollment_matrix(
+    prepared,
+    year,
+    grade,
+    enrollment
+  )
+  ratio_matrix <- transition_ratios(enrollment_by_grade_year)
   if (!is.null(n_years)) {
-    first <- max(1L, ncol(r) - n_years + 1L)
-    r <- r[, first:ncol(r), drop = FALSE]
+    first <- max(1L, ncol(ratio_matrix) - n_years + 1L)
+    ratio_matrix <- ratio_matrix[, first:ncol(ratio_matrix), drop = FALSE]
   }
-  undefined <- is.infinite(r) | is.nan(r)
+  undefined <- is.infinite(ratio_matrix) | is.nan(ratio_matrix)
   if (any(undefined)) {
     ec_warn(
       c(
@@ -329,12 +345,16 @@ progression_ratios <- function(
       class = "enrollcast_warning_undefined_ratios"
     )
   }
-  ratio <- summarise_ratios(r, method = method, weights = weights)
-  go <- levels(clean[[grade]])
+  summarised_ratios <- summarise_ratios(
+    ratio_matrix,
+    method = method,
+    weights = weights
+  )
+  resolved_grade_order <- levels(prepared[[grade]])
   data.frame(
-    grade_from = go[-length(go)],
-    grade_to = go[-1],
-    ratio = unname(ratio),
+    grade_from = resolved_grade_order[-length(resolved_grade_order)],
+    grade_to = resolved_grade_order[-1],
+    ratio = unname(summarised_ratios),
     row.names = NULL
   )
 }
