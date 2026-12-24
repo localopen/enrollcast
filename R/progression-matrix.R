@@ -126,8 +126,6 @@ check_projection_grades <- function(
   from,
   to,
   grade_order,
-  from_index,
-  to_index,
   call = rlang::caller_env()
 ) {
   grade_count <- length(grade_order)
@@ -142,6 +140,9 @@ check_projection_grades <- function(
       call = call
     )
   }
+
+  from_index <- match(from, grade_order)
+  to_index <- match(to, grade_order)
 
   if (anyNA(to_index) || anyNA(from_index)) {
     unknown <- setdiff(unique(c(from, to)), grade_order)
@@ -174,7 +175,7 @@ check_projection_grades <- function(
       call = call
     )
   }
-  invisible(NULL)
+  invisible(list(from = from_index, to = to_index))
 }
 
 # Every transition must feed the grade immediately above it in grade_order.
@@ -182,11 +183,10 @@ check_subdiagonal <- function(
   from,
   to,
   grade_order,
-  from_index,
-  to_index,
+  grade_indices,
   call = rlang::caller_env()
 ) {
-  bad <- which(to_index != from_index + 1L)
+  bad <- which(grade_indices$to != grade_indices$from + 1L)
   if (length(bad)) {
     pairs <- paste0(from[bad], " -> ", to[bad])
     ec_abort(
@@ -275,16 +275,8 @@ progression_matrix <- function(ratios, grade_order = NULL) {
     check_grade_order_arg(grade_order)
   }
 
-  from_index <- match(from, grade_order)
-  to_index <- match(to, grade_order)
-  check_projection_grades(
-    from,
-    to,
-    grade_order,
-    from_index,
-    to_index
-  )
-  check_subdiagonal(from, to, grade_order, from_index, to_index)
+  grade_indices <- check_projection_grades(from, to, grade_order)
+  check_subdiagonal(from, to, grade_order, grade_indices)
   warn_na_ratios(ratios$ratio)
 
   projection_matrix <- matrix(
@@ -293,6 +285,6 @@ progression_matrix <- function(ratios, grade_order = NULL) {
     ncol = length(grade_order),
     dimnames = list(grade_order, grade_order)
   )
-  projection_matrix[cbind(to_index, from_index)] <- ratios$ratio
+  projection_matrix[cbind(grade_indices$to, grade_indices$from)] <- ratios$ratio
   projection_matrix
 }

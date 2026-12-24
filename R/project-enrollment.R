@@ -38,7 +38,7 @@ check_start_year <- function(start_year, call = rlang::caller_env()) {
 entry_values <- function(
   entry,
   horizon,
-  base_vec,
+  base_enrollment,
   entry_grade,
   call = rlang::caller_env()
 ) {
@@ -48,13 +48,13 @@ entry_values <- function(
         "{.arg entry} not supplied.",
         "i" = paste0(
           "Holding entry grade {.field {entry_grade}} constant at ",
-          "{.val {base_vec[[entry_grade]]}} for all {horizon} ",
+          "{.val {base_enrollment[[entry_grade]]}} for all {horizon} ",
           "projected year{?s}."
         )
       ),
       class = "enrollcast_warning_entry_missing"
     )
-    return(rep(base_vec[[entry_grade]], horizon))
+    return(rep(base_enrollment[[entry_grade]], horizon))
   }
   as_entry_vector(entry, horizon, call = call)
 }
@@ -434,19 +434,19 @@ rescale_to_total <- function(total, n, year, call = rlang::caller_env()) {
 # are recorded and carried into the next step.
 run_projection <- function(
   steps,
-  base_vec,
+  base_enrollment,
   out_years,
   call = rlang::caller_env()
 ) {
-  grade_order <- names(base_vec)
+  grade_order <- names(base_enrollment)
   entry_grade <- grade_order[1]
-  current_enrollment <- base_vec
+  current_enrollment <- base_enrollment
   projected <- matrix(
     NA_real_,
     nrow = length(grade_order),
     ncol = length(out_years)
   )
-  base_total <- sum(base_vec)
+  base_total <- sum(base_enrollment)
   for (year_index in seq_along(out_years)) {
     step <- steps[[year_index]]
     current_enrollment <- drop(step$matrix %*% current_enrollment)
