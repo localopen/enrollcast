@@ -128,11 +128,7 @@ check_projection_matrix <- function(
   m
 }
 
-check_step_matrix <- function(
-  step,
-  what = "Each {.arg schedule} step {.field matrix}",
-  call = rlang::caller_env()
-) {
+check_step_matrix <- function(step, call = rlang::caller_env()) {
   if (!is.list(step) || is.null(step$matrix)) {
     ec_abort(
       c(
@@ -146,7 +142,7 @@ check_step_matrix <- function(
       call = call
     )
   }
-  check_projection_matrix(step$matrix, what = what, call = call)
+  check_projection_matrix(step$matrix, call = call)
 }
 
 check_step_dimnames <- function(
