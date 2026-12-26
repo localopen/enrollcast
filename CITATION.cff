@@ -10,11 +10,11 @@ license: MIT
 title: 'enrollcast: Project School Enrollment with Grade Progression Ratios'
 version: 0.2.0.9000
 doi: 10.32614/CRAN.package.enrollcast
-abstract: Projects school enrollment using the cohort survival / grade progression
-  ratio method described in Webster (1970) <https://doi.org/10.1080/00220973.1970.11011238>,
-  implemented as a matrix projection. Works at any level of aggregation and any number
-  of grades. Provides functions to compute progression ratios from historical grade-level
-  enrollment and to project future enrollment forward an arbitrary horizon.
+abstract: Projects school enrollment using the grade progression ratio method (also
+  called cohort survival) described in Webster (1970) <https://doi.org/10.1080/00220973.1970.11011238>.
+  Estimates ratios from historical enrollment and uses them to project a school, district,
+  or other group of schools for any number of years. Also models enrollment when a
+  school moves to temporary space and then recovers.
 authors:
 - family-names: Lawless
   given-names: Rory
