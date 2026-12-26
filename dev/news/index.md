@@ -2,6 +2,16 @@
 
 ## enrollcast (development version)
 
+- The vignette, help pages, and README are rewritten in plainer
+  language.
+- The vignette explains what a projection can and can’t tell you, and
+  how to check one against past enrollment.
+- [`progression_ratios()`](https://localopen.github.io/enrollcast/dev/reference/progression_ratios.md)
+  help explains how to choose a `method`, what `n_years` counts, and how
+  to order `weights`.
+- The package help page lists the steps in a projection, and the website
+  groups the help pages by task.
+
 ## enrollcast 0.2.0
 
 CRAN release: 2026-10-24

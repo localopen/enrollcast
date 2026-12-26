@@ -79,15 +79,33 @@
 <h2 id="the-grade-progression-ratio-method">The grade progression ratio method<a class="anchor" aria-label="anchor" href="#the-grade-progression-ratio-method"></a>
 </h2>
 <p>The grade progression ratio method, also called cohort survival,
-projects enrollment from one question: of this year’s students in grade
-<em>g</em>, how many will be in grade <em>g+1</em> next year? The
-answer, a ratio, folds net retention, migration, and grade repetition
-into one number. <code>enrollcast</code> estimates these ratios from
-past enrollment and applies them with a matrix projection.</p>
+starts from one question: of this year’s students in one grade, how many
+will be in the next grade next year?</p>
+<p>The answer is a ratio. If a school has 100 kindergartners this year
+and 92 first-graders next year, the kindergarten-to-grade-1 ratio is
+0.92. The ratio captures every reason the number changed: students who
+left, students who arrived, and students who repeated a grade.</p>
+<p><code>enrollcast</code> estimates these ratios from past enrollment,
+then uses them to project future enrollment.</p>
+<p>This guide uses these terms:</p>
+<ul>
+<li>
+<strong>Entry grade:</strong> the lowest grade in your data, such as
+kindergarten.</li>
+<li>
+<strong>Transition:</strong> the change from one year to the next,
+such as 2022 to 2023.</li>
+<li>
+<strong>Base year:</strong> the year the projection starts from,
+usually the latest year you have data for.</li>
+<li>
+<strong>Horizon:</strong> the number of years you project.</li>
+</ul>
 </div>
 <div class="section level2">
-<h2 id="a-small-district">A small district<a class="anchor" aria-label="anchor" href="#a-small-district"></a>
+<h2 id="example-data">Example data<a class="anchor" aria-label="anchor" href="#example-data"></a>
 </h2>
+<p>This example uses three years of enrollment for three grades:</p>
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">history</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span>
 <span>  year <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fl">2021</span><span class="op">:</span><span class="fl">2023</span>, each <span class="op">=</span> <span class="fl">3</span><span class="op">)</span>,</span>
@@ -107,7 +125,7 @@ past enrollment and applies them with a matrix projection.</p>
 <span><span class="co">#&gt; 9 2023     2         91</span></span></code></pre></div>
 </div>
 <div class="section level2">
-<h2 id="step-1-progression-ratios">Step 1: progression ratios<a class="anchor" aria-label="anchor" href="#step-1-progression-ratios"></a>
+<h2 id="step-1-estimate-progression-ratios">Step 1: Estimate progression ratios<a class="anchor" aria-label="anchor" href="#step-1-estimate-progression-ratios"></a>
 </h2>
 <div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">ratios</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/progression_ratios.html">progression_ratios</a></span><span class="op">(</span><span class="va">history</span>, method <span class="op">=</span> <span class="st">"mean"</span><span class="op">)</span></span>
@@ -115,16 +133,16 @@ past enrollment and applies them with a matrix projection.</p>
 <span><span class="co">#&gt;   grade_from grade_to     ratio</span></span>
 <span><span class="co">#&gt; 1          K        1 0.9250000</span></span>
 <span><span class="co">#&gt; 2          1        2 0.9678363</span></span></code></pre></div>
-<p><code><a href="../reference/progression_ratios.html">progression_ratios()</a></code> only uses pairs of consecutive
-calendar years. If the history has a gap, it warns and uses the
-consecutive pairs on either side; it never builds a transition across
-the missing years. A history with no consecutive pair is an error. The
-gap check covers the whole history before <code>n_years</code> picks the
-most recent transitions, so an old gap still warns even if it falls
-outside the transitions you asked for.</p>
-<p>Each ratio sits on the sub-diagonal of the projection matrix, where
-it moves students from one grade into the next. The entry-grade row is
-zero because you supply entry enrollment yourself.</p>
+<p><code><a href="../reference/progression_ratios.html">progression_ratios()</a></code> compares each year with the year
+right after it. If a year is missing from your data, the function warns
+you and skips the transitions that need that year. It checks all of your
+data for missing years, even if you use <code>n_years</code> to select
+only recent transitions. If your data has no two years in a row, you get
+an error.</p>
+<p>You don’t need to build a matrix yourself, but you can look at the
+one <code>enrollcast</code> uses. Each ratio appears where the row for a
+grade meets the column for the grade below it. The entry-grade row is
+all zeros because you supply those numbers yourself.</p>
 <div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/progression_matrix.html">progression_matrix</a></span><span class="op">(</span><span class="va">ratios</span><span class="op">)</span></span>
 <span><span class="co">#&gt;       K         1 2</span></span>
@@ -133,11 +151,11 @@ zero because you supply entry enrollment yourself.</p>
 <span><span class="co">#&gt; 2 0.000 0.9678363 0</span></span></code></pre></div>
 </div>
 <div class="section level2">
-<h2 id="step-2-project-forward">Step 2: project forward<a class="anchor" aria-label="anchor" href="#step-2-project-forward"></a>
+<h2 id="step-2-project-enrollment">Step 2: Project enrollment<a class="anchor" aria-label="anchor" href="#step-2-project-enrollment"></a>
 </h2>
-<p>The entry grade (kindergarten here) has no grade below it, so you
-supply its future values, for example from a birth-cohort or housing
-model.</p>
+<p>No grade feeds into the entry grade (kindergarten here), so you need
+to supply its future enrollment. You might base it on birth data or
+planned housing.</p>
 <div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">base</span> <span class="op">&lt;-</span> <span class="va">history</span><span class="op">[</span><span class="va">history</span><span class="op">$</span><span class="va">year</span> <span class="op">==</span> <span class="fl">2023</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"grade"</span>, <span class="st">"enrollment"</span><span class="op">)</span><span class="op">]</span></span>
 <span><span class="va">projection</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/project_enrollment.html">project_enrollment</a></span><span class="op">(</span></span>
@@ -163,7 +181,8 @@ model.</p>
 <h2 id="combining-history-and-projection">Combining history and projection<a class="anchor" aria-label="anchor" href="#combining-history-and-projection"></a>
 </h2>
 <p><code><a href="../reference/project_enrollment.html">project_enrollment()</a></code> returns only the projected years.
-To plot history and projection together, bind them:</p>
+To put past and projected enrollment in one table, for example to plot
+them, combine the two:</p>
 <div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">observed</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span>
 <span>  year <span class="op">=</span> <span class="va">history</span><span class="op">$</span><span class="va">year</span>,</span>
@@ -181,16 +200,207 @@ To plot history and projection together, bind them:</p>
 <span><span class="co">#&gt; 6 2022     2         88</span></span></code></pre></div>
 </div>
 <div class="section level2">
-<h2 id="modeling-a-school-modernization-swing">Modeling a school modernization swing<a class="anchor" aria-label="anchor" href="#modeling-a-school-modernization-swing"></a>
+<h2 id="what-a-projection-can-and-cant-tell-you">What a projection can and can’t tell you<a class="anchor" aria-label="anchor" href="#what-a-projection-can-and-cant-tell-you"></a>
 </h2>
-<p>A school that moves to temporary space during a modernization (a
-“swing”) usually loses students, then regains them after it moves back.
-<code><a href="../reference/swing_schedule.html">swing_schedule()</a></code> builds a year-by-year schedule for this.
-Every year, including swing and recovery years, classes move up by the
-progression ratios and a new entry class arrives. The grades are then
-rescaled to a school total: the base-year total in swing years, and a
-target you supply in recovery years.</p>
+<p>A projection shows what would happen if two things were true:</p>
+<ul>
+<li>students keep moving from grade to grade at the rates you
+estimated</li>
+<li>the entry grade enrolls the numbers you supplied</li>
+</ul>
+<p>If either turns out differently, so will enrollment.</p>
+<div class="section level3">
+<h3 id="there-is-no-margin-of-error">There is no margin of error<a class="anchor" aria-label="anchor" href="#there-is-no-margin-of-error"></a>
+</h3>
+<p><code><a href="../reference/project_enrollment.html">project_enrollment()</a></code> returns one number for each grade
+and year. It doesn’t give a range or say how likely the number is to be
+right. Decimals in the output don’t mean the projection is precise.</p>
+<p>To see how far off the method would have been for your data, see <a href="#checking-a-projection-against-history">Checking a projection
+against history</a>.</p>
+</div>
+<div class="section level3">
+<h3 id="ratios-stay-the-same-every-year">Ratios stay the same every year<a class="anchor" aria-label="anchor" href="#ratios-stay-the-same-every-year"></a>
+</h3>
+<p>When you supply <code>ratios</code>,
+<code><a href="../reference/project_enrollment.html">project_enrollment()</a></code> uses the same ratios for every
+projected year. In the example above, grade 1 is always 0.925 times the
+previous year’s kindergarten enrollment:</p>
+<ul>
+<li>2025: 125 × 0.925 = 115.625</li>
+<li>2026: 130 × 0.925 = 120.25</li>
+</ul>
+<p>The projection doesn’t know about anything that changes these rates
+after the base year. Examples are a new school boundary, a school
+opening or closing nearby, or a new policy on repeating grades.</p>
+<p>Unusual years in your data also affect the ratios. A boundary change,
+a school closure, or the pandemic can make a ratio higher or lower than
+you should expect in future. You can:</p>
+<ul>
+<li>use <code>n_years</code> to leave out older transitions</li>
+<li>choose a <code>method</code> that gives unusual years less weight,
+such as <code>"median"</code>
+</li>
+<li>edit the ratios table before you project</li>
+</ul>
+<p><code>n_years</code> counts transitions, not years. For example,
+<code>n_years = 3</code> needs four years of data in a row. If your data
+has fewer transitions, all of them are used.</p>
+<p>Ratios are less reliable for small groups. In a grade of 20, two
+students moving away changes that year’s ratio by 0.1. Expect
+projections for a small school to change more than projections for a
+district each time you add a year of data.</p>
+<p>To use different ratios in different years, see <a href="#changing-ratios-and-opening-grades">Changing ratios and opening
+grades</a>.</p>
+</div>
+<div class="section level3">
+<h3 id="long-projections-depend-on-your-entry-numbers">Long projections depend on your entry numbers<a class="anchor" aria-label="anchor" href="#long-projections-depend-on-your-entry-numbers"></a>
+</h3>
+<p><code>enrollcast</code> doesn’t estimate future entry-grade
+enrollment. You supply it with <code>entry</code>. If you don’t,
+<code><a href="../reference/project_enrollment.html">project_enrollment()</a></code> warns you and uses the base-year
+number for every projected year.</p>
+<p>Each year, one more grade is made up of students from your entry
+numbers instead of students enrolled in the base year. In a K to 12
+projection, this includes every grade from year 13 onward. The further
+ahead you project, the more the results depend on your entry
+numbers.</p>
+</div>
+<div class="section level3">
+<h3 id="projected-enrollment-isnt-rounded">Projected enrollment isn’t rounded<a class="anchor" aria-label="anchor" href="#projected-enrollment-isnt-rounded"></a>
+</h3>
+<p>Each value is an expected count, so a grade can show 95.81579
+students. Use the unrounded values in any further calculations, and
+round only the numbers you present. To get a total, add the unrounded
+grades and then round. The rounded grades may not add up to exactly that
+number.</p>
+</div>
+<div class="section level3">
+<h3 id="schools-are-projected-separately">Schools are projected separately<a class="anchor" aria-label="anchor" href="#schools-are-projected-separately"></a>
+</h3>
+<p><code><a href="../reference/project_enrollment.html">project_enrollment()</a></code> projects one school, district, or
+other group at a time, using only the data you give it for that group.
+This has two effects.</p>
+<p><strong>School projections may not add up to the district
+projection.</strong> Suppose a district has two schools. You can project
+each school and add the results, or add the schools’ enrollment together
+first and project the total:</p>
+<table class="table">
+<colgroup>
+<col width="19%">
+<col width="12%">
+<col width="18%">
+<col width="6%">
+<col width="12%">
+<col width="28%">
+</colgroup>
+<thead><tr class="header">
+<th align="left"></th>
+<th align="right">K last year</th>
+<th align="right">Grade 1 this year</th>
+<th align="right">Ratio</th>
+<th align="right">K this year</th>
+<th align="right">Projected grade 1 next year</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td align="left">School A</td>
+<td align="right">100</td>
+<td align="right">90</td>
+<td align="right">0.90</td>
+<td align="right">60</td>
+<td align="right">54</td>
+</tr>
+<tr class="even">
+<td align="left">School B</td>
+<td align="right">50</td>
+<td align="right">50</td>
+<td align="right">1.00</td>
+<td align="right">90</td>
+<td align="right">90</td>
+</tr>
+<tr class="odd">
+<td align="left">Both, as one group</td>
+<td align="right">150</td>
+<td align="right">140</td>
+<td align="right">0.933</td>
+<td align="right">150</td>
+<td align="right">140</td>
+</tr>
+</tbody>
+</table>
+<p>Projected separately, the two schools have 54 + 90 = 144
+first-graders. Projected as one group, they have 140. The answers differ
+because each school has its own ratio, and the group’s ratio is a blend
+of the two. <code>enrollcast</code> doesn’t adjust either answer to
+match the other. If your school figures must add up to a district total,
+you need to adjust them yourself.</p>
+<p><strong>Moves between schools aren’t tracked.</strong> If students
+often leave School A for School B, past moves lower A’s ratios and raise
+B’s. But if you expect more students to move in future, changing A’s
+projection doesn’t change B’s. You need to change both.</p>
+</div>
+<div class="section level3">
+<h3 id="checking-a-projection-against-history">Checking a projection against history<a class="anchor" aria-label="anchor" href="#checking-a-projection-against-history"></a>
+</h3>
+<p>You can test the method on a year you already have data for. Leave
+out the most recent year, project it from the earlier years, and compare
+the result with what happened.</p>
+<p>This example projects 2023 from 2021 and 2022. It uses the actual
+2023 kindergarten enrollment as the entry number, so kindergarten always
+matches. Any error in the other grades comes from the ratios.</p>
 <div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">train</span> <span class="op">&lt;-</span> <span class="va">history</span><span class="op">[</span><span class="va">history</span><span class="op">$</span><span class="va">year</span> <span class="op">&lt;=</span> <span class="fl">2022</span>, <span class="op">]</span></span>
+<span><span class="va">held_out</span> <span class="op">&lt;-</span> <span class="va">history</span><span class="op">[</span><span class="va">history</span><span class="op">$</span><span class="va">year</span> <span class="op">==</span> <span class="fl">2023</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"grade"</span>, <span class="st">"enrollment"</span><span class="op">)</span><span class="op">]</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">held_out</span><span class="op">)</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">held_out</span><span class="op">)</span> <span class="op">==</span> <span class="st">"enrollment"</span><span class="op">]</span> <span class="op">&lt;-</span> <span class="st">"observed"</span></span>
+<span><span class="va">backtest</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/project_enrollment.html">project_enrollment</a></span><span class="op">(</span></span>
+<span>  base <span class="op">=</span> <span class="va">train</span><span class="op">[</span><span class="va">train</span><span class="op">$</span><span class="va">year</span> <span class="op">==</span> <span class="fl">2022</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"year"</span>, <span class="st">"grade"</span>, <span class="st">"enrollment"</span><span class="op">)</span><span class="op">]</span>,</span>
+<span>  ratios <span class="op">=</span> <span class="fu"><a href="../reference/progression_ratios.html">progression_ratios</a></span><span class="op">(</span><span class="va">train</span><span class="op">)</span>,</span>
+<span>  horizon <span class="op">=</span> <span class="fl">1</span>,</span>
+<span>  entry <span class="op">=</span> <span class="va">held_out</span><span class="op">$</span><span class="va">observed</span><span class="op">[</span><span class="va">held_out</span><span class="op">$</span><span class="va">grade</span> <span class="op">==</span> <span class="st">"K"</span><span class="op">]</span></span>
+<span><span class="op">)</span></span>
+<span><span class="va">comparison</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/merge.html" class="external-link">merge</a></span><span class="op">(</span><span class="va">backtest</span>, <span class="va">held_out</span>, by <span class="op">=</span> <span class="st">"grade"</span><span class="op">)</span></span>
+<span><span class="va">comparison</span> <span class="op">&lt;-</span> <span class="va">comparison</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/match.html" class="external-link">match</a></span><span class="op">(</span><span class="va">backtest</span><span class="op">$</span><span class="va">grade</span>, <span class="va">comparison</span><span class="op">$</span><span class="va">grade</span><span class="op">)</span>, <span class="op">]</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/row.names.html" class="external-link">row.names</a></span><span class="op">(</span><span class="va">comparison</span><span class="op">)</span> <span class="op">&lt;-</span> <span class="cn">NULL</span></span>
+<span><span class="va">comparison</span><span class="op">$</span><span class="va">error</span> <span class="op">&lt;-</span> <span class="va">comparison</span><span class="op">$</span><span class="va">enrollment</span> <span class="op">-</span> <span class="va">comparison</span><span class="op">$</span><span class="va">observed</span></span>
+<span><span class="va">comparison</span></span>
+<span><span class="co">#&gt;   grade year enrollment observed    error</span></span>
+<span><span class="co">#&gt; 1     K 2023  120.00000      120 0.000000</span></span>
+<span><span class="co">#&gt; 2     1 2023  104.50000       99 5.500000</span></span>
+<span><span class="co">#&gt; 3     2 2023   92.88889       91 1.888889</span></span></code></pre></div>
+<p>The projection for grade 1 is 5.5 students too high. The
+kindergarten-to-grade-1 ratio was 0.95 from 2021 to 2022 but fell to
+0.90 from 2022 to 2023.</p>
+<p>Before you use a projection in a budget, repeat this test for several
+past years if you have the data. Also test projections more than one
+year ahead. Use the same <code>method</code> and <code>n_years</code>
+that you plan to use for the real projection.</p>
+</div>
+</div>
+<div class="section level2">
+<h2 id="modeling-a-temporary-school-move">Modeling a temporary school move<a class="anchor" aria-label="anchor" href="#modeling-a-temporary-school-move"></a>
+</h2>
+<p>When a school is modernized, it may move to temporary space (a
+“swing”). It usually loses students during the move and regains them
+after it returns. <code><a href="../reference/swing_schedule.html">swing_schedule()</a></code> models this in three
+stages:</p>
+<ol style="list-style-type: decimal">
+<li>
+<strong>Swing years:</strong> total enrollment stays at the
+base-year total.</li>
+<li>
+<strong>Recovery years:</strong> total enrollment matches the
+targets you supply.</li>
+<li>
+<strong>Later years:</strong> enrollment follows the ratios and your
+entry numbers, with no target.</li>
+</ol>
+<p>In every stage, students move up a grade each year and a new entry
+class arrives. In swing and recovery years, all grades are then scaled
+up or down by the same percentage so that they add up to that year’s
+total.</p>
+<p>In this example, <code>depressed</code> is enrollment in the base
+year, after the school has lost students because of the move:</p>
+<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">depressed</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>K <span class="op">=</span> <span class="fl">80</span>, `1` <span class="op">=</span> <span class="fl">66</span>, `2` <span class="op">=</span> <span class="fl">60</span><span class="op">)</span></span>
 <span><span class="va">schedule</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/swing_schedule.html">swing_schedule</a></span><span class="op">(</span><span class="va">ratios</span>,</span>
 <span>  horizon <span class="op">=</span> <span class="fl">6</span>, swing_years <span class="op">=</span> <span class="fl">2</span>,</span>
@@ -220,33 +430,46 @@ target you supply in recovery years.</p>
 <span><span class="fu"><a href="https://rdrr.io/r/base/tapply.html" class="external-link">tapply</a></span><span class="op">(</span><span class="va">recovered</span><span class="op">$</span><span class="va">enrollment</span>, <span class="va">recovered</span><span class="op">$</span><span class="va">year</span>, <span class="va">sum</span><span class="op">)</span></span>
 <span><span class="co">#&gt;     2024     2025     2026     2027     2028     2029 </span></span>
 <span><span class="co">#&gt; 206.0000 206.0000 225.0000 245.0000 260.0000 258.6329</span></span></code></pre></div>
-<p>The first two totals equal <code>sum(depressed)</code>, 206, and the
-next three are the recovery targets 225, 245, and 260. In each of these
-years, every grade is multiplied by the same factor, the target divided
-by the projected total (<code>T[h] / sum(n[h])</code>), so the grades
-add up to the target. Those rescaled grades are the students who move up
-the following year. The entry class is rescaled too, so reported entry
-enrollment in these years is the supplied value times that factor. A
-larger supplied entry class still gives a larger reported one.</p>
-<p>After the last target year, nothing is rescaled. The school carries
-on from the recovered grades using the progression ratios and the
-supplied <code>entry</code> values, which are reported as given. If the
-final target is far from the level the ratios and entry values can
-sustain, later totals drift toward that level. Recovery growth can also
-inflate a school’s own ratios. In that case, pass <code>ratios</code> as
-a list and use ordinary ratios for the years after recovery (see the
-next section).</p>
+<p>The totals for the first two years equal the base-year total, 206.
+The next three match the recovery targets: 225, 245, and 260.</p>
+<p>Keep these points in mind:</p>
+<ul>
+<li>
+<strong>Targets aren’t checked.</strong> <code>enrollcast</code>
+scales the grades to match your targets, even if the targets aren’t
+realistic.</li>
+<li>
+<strong>Entry numbers are scaled too.</strong> In swing and recovery
+years, the entry grade in the output will usually differ from the number
+you supplied. In later years, it is exactly the number you
+supplied.</li>
+<li>
+<strong>Totals can shift after recovery.</strong> The scaled grades
+are the starting point for the next year. If your last target is much
+higher or lower than the ratios and entry numbers support, later totals
+will move away from it.</li>
+<li>
+<strong>Ratios from recovery years can be too high.</strong> They
+include students coming back to the school, which won’t continue. If
+your ratios come from those years, use typical ratios for the years
+after recovery. The next section shows how to change ratios by
+year.</li>
+</ul>
 <div class="section level3">
 <h3 id="changing-ratios-and-opening-grades">Changing ratios and opening grades<a class="anchor" aria-label="anchor" href="#changing-ratios-and-opening-grades"></a>
 </h3>
-<p>To vary ratios by year, pass a list of <code>horizon</code> ratios
-tables or projection matrices. Every matrix must use the same grade
-names, in the same order, for its rows and columns, including grades
-that haven’t opened yet. A grade stays closed while its row is zero;
-give it its progression ratio from the year it opens. An entry value of
-zero keeps the entry grade closed. Targets are whole-school totals, so
-set each one for the grades open that year.</p>
-<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
+<p>To use different ratios in different years, give <code>ratios</code>
+a list with one ratios table or projection matrix for each projected
+year. Every one must cover the same grades in the same order, including
+grades that haven’t opened yet.</p>
+<p>To keep a grade closed, set its row in the matrix to zero. In the
+year it opens, use a matrix that has its ratio. To keep the entry grade
+closed, set its <code>entry</code> value to zero.</p>
+<p>Recovery targets are for the whole school, so set each one to cover
+only the grades open that year.</p>
+<p>In this example, grade 2 is closed for two years and opens in the
+third:</p>
+<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">m</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/progression_matrix.html">progression_matrix</a></span><span class="op">(</span><span class="va">ratios</span><span class="op">)</span></span>
 <span><span class="va">closed</span> <span class="op">&lt;-</span> <span class="va">m</span></span>
 <span><span class="va">closed</span><span class="op">[</span><span class="st">"2"</span>, <span class="op">]</span> <span class="op">&lt;-</span> <span class="fl">0</span></span>
@@ -271,41 +494,33 @@ set each one for the grades open that year.</p>
 <span><span class="co">#&gt; 12    4     2   77.44329</span></span></code></pre></div>
 </div>
 <div class="section level3">
-<h3 id="schedule-targets-and-missing-values">Schedule targets and missing values<a class="anchor" aria-label="anchor" href="#schedule-targets-and-missing-values"></a>
+<h3 id="building-your-own-schedule">Building your own schedule<a class="anchor" aria-label="anchor" href="#building-your-own-schedule"></a>
 </h3>
-<p>Each step in a schedule is
-<code>list(matrix = m, entry = value)</code>, plus an optional
-<code>total</code> that rescales that year’s grades.
-<code>total = "base"</code> uses the sum of the base-year grades, and a
-number sets the target directly. The rescaled grades carry into the next
-step. A step without a <code>total</code> isn’t rescaled. You can still
-build identity or diagonal steps by hand and pass them to
-<code><a href="../reference/project_enrollment.html">project_enrollment()</a></code>.</p>
-<p>Schedule matrices can contain <code>NA</code> or <code>NaN</code>
-coefficients. <code><a href="../reference/project_enrollment.html">project_enrollment()</a></code> keeps them and warns
-instead of filling them in. A missing coefficient can make its grade
-missing in the output. If that grade is still missing after the entry
-value is applied, the next year’s matrix multiplication makes every
-grade missing, because zero times a missing value is still missing. A
-non-<code>NULL</code> entry value then restores only the entry
-grade.</p>
-<p>Rescaling needs a finite, positive projected total. A missing or
-infinite total is an error, and so is a positive target when the
-projection is zero. If both the projection and the target are zero, the
-grades are left as they are. A zero target on a positive projection
-empties the school that year, so a later target has only the entry
-classes that arrive afterwards to rescale.</p>
+<p><code><a href="../reference/swing_schedule.html">swing_schedule()</a></code> returns a list with one step for each
+projected year. You can also build this list yourself and pass it to
+<code><a href="../reference/project_enrollment.html">project_enrollment()</a></code>. Each step is
+<code>list(matrix = m, entry = value)</code>. To scale a year’s grades
+to a total, add <code>total</code>: use a number, or <code>"base"</code>
+for the base-year total.</p>
+<p>For the full rules, including how missing values and totals of zero
+are handled, see the Schedules section of
+<code><a href="../reference/project_enrollment.html">?project_enrollment</a></code>.</p>
 </div>
 <div class="section level3">
 <h3 id="updating-code-written-for-enrollcast-0-1-0">Updating code written for enrollcast 0.1.0<a class="anchor" aria-label="anchor" href="#updating-code-written-for-enrollcast-0-1-0"></a>
 </h3>
-<p>In enrollcast 0.1.0, <code><a href="../reference/swing_schedule.html">swing_schedule()</a></code> froze the grade
-mix during swing and recovery years and took recovery multipliers. To
-update an older call, supply <code>entry</code> values for the whole
-<code>horizon</code> and replace the multipliers with annual totals.
-Whole-school multipliers <code>multipliers</code> become the targets
-<code>sum(depressed) * cumprod(multipliers)</code>. Grade-specific
-recovery matrices are no longer accepted.</p>
+<p>In enrollcast 0.1.0, students didn’t move up a grade during swing and
+recovery years, and <code>recovery</code> took multipliers. To update
+your code:</p>
+<ol style="list-style-type: decimal">
+<li>Supply an <code>entry</code> value for every projected year.</li>
+<li>Replace the multipliers with yearly totals. For example, if you used
+<code>recovery = c(1.09, 1.09, 1.06)</code>, use
+<code>recovery = sum(depressed) * cumprod(c(1.09, 1.09, 1.06))</code>,
+where <code>depressed</code> is your base-year enrollment.</li>
+</ol>
+<p><code>recovery</code> no longer accepts a matrix of multipliers for
+each grade.</p>
 </div>
 </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
