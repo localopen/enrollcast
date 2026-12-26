@@ -7,28 +7,26 @@
 progression_matrix(ratios, grade_order = NULL)
 }
 \arguments{
-\item{ratios}{A data frame or data-frame subclass with columns \code{grade_from},
-\code{grade_to}, and \code{ratio}, as returned by \code{\link[=progression_ratios]{progression_ratios()}}.
-\code{grade_from} and \code{grade_to} must not be missing. \code{ratio} must be numeric,
-non-negative, and finite. An infinite ratio (from a feeder grade with zero
-enrollment) is an error. \code{NA}/\code{NaN} ratios, for example from sparse
-history, stay in the matrix with a warning.}
+\item{ratios}{The progression ratios, usually from \code{\link[=progression_ratios]{progression_ratios()}}.
+To supply your own, use a data frame (tibbles also work) with columns
+\code{grade_from}, \code{grade_to}, and \code{ratio}. The rows must link every grade to the
+next one up, with no gaps, repeats, or missing grade names. Ratios can't be
+negative or infinite. A ratio is infinite if the lower grade had no
+students. Missing ratios (\code{NA} or \code{NaN}) are kept, with a warning.}
 
-\item{grade_order}{Optional character vector giving the low-to-high grade
-order. If omitted, the order is rebuilt from the chain of transitions.
-Every grade in \code{grade_order} except the entry grade must appear as a
-\code{grade_to} in \code{ratios}. It must not contain duplicates or missing values.}
+\item{grade_order}{Optional. The grades from lowest to highest, as a character
+vector with no repeated or missing values. If you leave it out, the order
+comes from \code{grade_from} and \code{grade_to}. Every grade except the lowest must
+appear in the \code{grade_to} column of \code{ratios}.}
 }
 \value{
-A square numeric matrix with grade dimnames.
+A square numeric matrix. The row and column names are the grades.
 }
 \description{
-Builds the matrix that advances enrollment by one year. Progression ratios go
-on the sub-diagonal (the cells just below the main diagonal), so each grade
-above the entry grade is fed by the grade below it. The entry-grade row is
-zero because you supply entry enrollment to \code{\link[=project_enrollment]{project_enrollment()}} yourself.
-The ratios must form a single chain from the lowest grade to the highest:
-each \code{grade_to} must be the grade directly above its \code{grade_from}.
+Builds the matrix that moves enrollment forward by one year. Each row and
+column is a grade. Each ratio appears where the row for a grade meets the
+column for the grade below it. The entry grade is the lowest grade. Its row is
+all zeros because you supply its enrollment to \code{\link[=project_enrollment]{project_enrollment()}}.
 }
 \examples{
 ratios <- data.frame(

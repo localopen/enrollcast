@@ -470,66 +470,73 @@ run_projection <- function(
   )
 }
 
-#' Project enrollment forward
+#' Project future enrollment
 #'
-#' Projects grade-level enrollment forward any number of years with the grade
-#' progression ratio method. It builds a projection matrix from `ratios` and
-#' advances enrollment one year at a time (one matrix-vector product per year),
-#' replacing the entry grade each year with the value you supply. `ratios` is
-#' optional when you supply a `schedule`.
+#' Projects enrollment in each grade for any number of years. Each year, the
+#' enrollment in a grade is multiplied by a progression ratio to give the
+#' enrollment in the next grade up a year later. You supply enrollment for the
+#' entry grade, which is the lowest grade.
+#'
+#' Most projections need `base`, `ratios`, `horizon`, and `entry`. To use
+#' different ratios in different years, or to make grades add up to a set total,
+#' supply a `schedule` instead of `ratios` and `entry`.
 #'
 #' @section Schedules:
-#' Each step is `list(matrix = <square projection matrix>, entry = <NULL or a
-#' single number>)`, with an optional `total`. Each matrix must be numeric and
-#' square, and its non-missing coefficients must be finite and non-negative. Row
-#' and column names must be unique and identical, in the same order, and every
-#' step must use the same names. A step's `entry` must be `NULL` or one finite,
-#' non-negative number.
+#' A schedule is a list with one step for each projected year. Use
+#' [swing_schedule()] to create one, or build it yourself. Each step is a list
+#' with these parts:
 #'
-#' A step's `total` rescales that year's grades, entry grade included, after the
-#' entry value is applied. It is either one finite, non-negative school total or
-#' `"base"`, the sum of the base grades. The rescaled grades are recorded and
-#' carried into the next step. Steps without a `total` aren't rescaled, so the
-#' projection continues from the last rescaled grades with the supplied `entry`
-#' values.
+#' - `matrix`: a projection matrix, such as one from [progression_matrix()]. It
+#'   must be square and numeric, with no negative or infinite values. Its row
+#'   names and column names must be the same grades in the same order. Every step
+#'   must use the same grades and order.
+#' - `entry`: enrollment for the entry grade that year, as a single number that
+#'   isn't negative. Use `NULL` to keep the value the matrix gives.
+#' - `total` (optional): the total enrollment for that year. Use a single number
+#'   that isn't negative, or `"base"` for the total of the `base` enrollment.
 #'
-#' Rescaling needs a finite, positive projected total. A missing or infinite
-#' projected total is an error, and so is a positive target on a zero
-#' projection. If both the projection and the target are zero, the grades are
-#' left as they are. A zero target empties that year, so a later target has only
-#' the entry classes that arrive afterwards to rescale.
+#' If a step has a `total`, all grades, including the entry grade, are scaled by
+#' the same percentage to add up to it. The next year starts from the scaled
+#' grades. If a step has no `total`, its grades aren't scaled.
 #'
-#' `NA`/`NaN` coefficients are kept, with a warning. A missing coefficient can
-#' make its grade missing in the output. If that grade is still missing after
-#' the entry value is applied, the next matrix multiplication makes every grade
-#' missing, because zero times a missing value is still missing. A non-`NULL`
-#' entry value then restores only the entry grade.
+#' **Totals of zero.** If `total` is zero, every grade is zero that year. Later
+#' years then have only the students who join through the entry grade. You get an
+#' error if `total` is more than zero but the projected enrollment is zero,
+#' because there is nothing to scale.
+#'
+#' **Missing values.** Missing values (`NA` or `NaN`) in a matrix are kept, with a
+#' warning. The grade in that row then has a missing result, unless it is the
+#' entry grade and you supply its enrollment. If any grade is missing one year,
+#' every grade is missing in later years, except an entry grade you supply. You
+#' get an error if a step has a `total` and any grade is missing that year.
 #'
 #' @inheritParams progression_matrix
-#' @param base Most recent observed enrollment: either a data frame with
-#'   columns `grade` and `enrollment` (optionally `year`), or a named numeric
-#'   vector. Grade values or vector names must be present and unique. Enrollment
-#'   must be finite, non-missing, and non-negative.
-#' @param horizon Number of years to project (a positive integer).
-#' @param entry Exogenous entry-grade enrollment for each projected year: a
-#'   numeric vector of length `horizon`, or a data frame with an `enrollment`
-#'   or `value` column. Values must be finite, non-missing, and non-negative. If
-#'   `NULL`, the entry grade stays at its base value, with a warning.
-#' @param schedule Optional prebuilt projection schedule: a list of per-year
-#'   steps, such as one produced by [swing_schedule()]. See the Schedules
-#'   section for what a step contains. When supplied, `ratios` and `entry` must
-#'   be `NULL`, and `horizon` defaults to the number of steps.
-#' @param start_year The base year used to label the projection. For example,
-#'   `start_year = 2023` labels projected years 2024, 2025, and so on. If
-#'   `NULL`, `base$year` is used when present; otherwise, projected years are
-#'   numbered from `1` to `horizon`. If you supply a base year, it must be a
-#'   single whole number. The base year and all projected years must fit in R's
-#'   integer range.
+#' @param base Enrollment in the base year, which is the year the projection
+#'   starts from. This is usually the latest year you have data for. Supply a data
+#'   frame with columns `grade` and `enrollment` (and `year`, if you like), or a
+#'   numeric vector named by grade. Include each grade once. Enrollment can't be
+#'   missing, negative, or infinite.
+#' @param horizon The number of years to project, as a whole number of 1 or more.
+#' @param entry Enrollment for the entry grade in each projected year. Supply a
+#'   numeric vector with one value for each year, or a data frame with an
+#'   `enrollment` or `value` column. Values can't be missing, negative, or
+#'   infinite. If `NULL`, the base-year value is used for every year, with a
+#'   warning.
+#' @param schedule Optional. A list with one step for each projected year, such as
+#'   one from [swing_schedule()]. If you supply it, leave out `ratios` and
+#'   `entry`. You can also leave out `horizon`, which must match the number of
+#'   steps. See the Schedules section.
+#' @param start_year Optional. The base year, used to label the results. For
+#'   example, `start_year = 2023` labels the projected years 2024, 2025, and so
+#'   on. It must be a whole number. If `NULL`, the year comes from the `year`
+#'   column of `base`, which must contain only one year. If there isn't a `year`
+#'   column, projected years are numbered 1, 2, 3, and so on.
 #'
-#' @return A long data frame with columns `year`, `grade`, and `enrollment`,
-#'   covering the projected years only. Enrollment is not rounded: values are
-#'   expected counts and can be fractional, so round only for presentation.
-#'   Projections carry no margin of error; see `vignette("enrollcast")`.
+#' @return A data frame with columns `year`, `grade`, and `enrollment`, with one
+#'   row for each grade in each projected year. The base year isn't included.
+#'   Enrollment isn't rounded, so it can include fractions of a student. Round
+#'   only the numbers you present. The results don't include a margin of error.
+#'   See `vignette("enrollcast")` for what a projection can and can't tell you.
 #' @family projection workflow
 #' @export
 #'

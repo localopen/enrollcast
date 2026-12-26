@@ -8,7 +8,7 @@ reference:
   contents:
   - enrollcast-package
 - title: Project enrollment
-  desc: Estimate ratios, inspect the matrix, project forward.
+  desc: Estimate ratios, view the matrix, and project enrollment.
   contents:
   - progression_ratios
   - progression_matrix

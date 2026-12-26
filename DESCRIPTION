@@ -7,9 +7,9 @@ Authors@R:
 Description: Projects school enrollment using the grade progression ratio
     method (also called cohort survival) described in Webster (1970)
     <doi:10.1080/00220973.1970.11011238>. Estimates ratios from historical
-    enrollment and applies them in a matrix projection for a school, district,
-    or other group of schools over any number of years. Also models enrollment
-    during a school's temporary move and recovery.
+    enrollment and uses them to project a school, district, or other group of
+    schools for any number of years. Also models enrollment when a school moves
+    to temporary space and then recovers.
 License: MIT + file LICENSE
 URL: https://localopen.github.io/enrollcast/, https://github.com/localopen/enrollcast
 BugReports: https://github.com/localopen/enrollcast/issues

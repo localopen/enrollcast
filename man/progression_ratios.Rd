@@ -2,7 +2,7 @@
 % Please edit documentation in R/progression-ratios.R
 \name{progression_ratios}
 \alias{progression_ratios}
-\title{Compute grade progression ratios}
+\title{Calculate grade progression ratios}
 \usage{
 progression_ratios(
   data,
@@ -16,60 +16,68 @@ progression_ratios(
 )
 }
 \arguments{
-\item{data}{Historical enrollment used to estimate progression ratios.
-Supply a data frame in long format, with one row per grade per year.
-Data-frame subclasses such as tibbles also work. Enrollment must be
-numeric and may be \code{NA}, but cannot be negative, infinite, or \code{NaN}.
-Years must be non-missing and convertible to finite whole numbers.}
+\item{data}{Past enrollment, as a data frame with one row for each grade in
+each year. Tibbles also work. Enrollment must be numeric. It can be \code{NA}, but
+not negative, infinite, or \code{NaN}. Years must be whole numbers, with none
+missing.}
 
-\item{year, grade, enrollment}{Distinct, non-missing character scalars naming
-columns in \code{data}. Defaults are \code{"year"}, \code{"grade"}, and \code{"enrollment"}.}
+\item{year, grade, enrollment}{The names of the columns in \code{data} that hold the
+year, grade, and enrollment. Each must be a single string naming a different
+column. The defaults are \code{"year"}, \code{"grade"}, and \code{"enrollment"}.}
 
-\item{method}{How to summarise per-year ratios into one ratio per grade:
+\item{method}{How to combine the ratios from different years into one ratio for
+each grade:
 \itemize{
-\item \code{"mean"} (default): The average of all transitions, weighted equally.
-Suits a stable history.
-\item \code{"median"}: The middle ratio. Limits the influence of unusually high or
-low ratios.
-\item \code{"geometric"}: The geometric mean. Unusually high ratios pull it up less
-than they do \code{"mean"}.
-\item \code{"last"}: The most recent available ratio for each grade. Suits a
-lasting change, such as a new school boundary.
-\item \code{"weighted"}: An average using your \code{weights}. Gives some transitions,
-such as recent ones, more influence without discarding the rest.
+\item \code{"mean"} (default): The average, with every transition counted equally. Use
+it when enrollment patterns have been stable.
+\item \code{"median"}: The middle ratio. Use it when one or two unusual years
+shouldn't affect the result much.
+\item \code{"geometric"}: The geometric mean. Use it when unusually high ratios should
+count for less than they do in the average.
+\item \code{"last"}: The most recent ratio available for each grade. Use it when the
+latest year reflects a lasting change, such as a new school boundary.
+\item \code{"weighted"}: An average that uses your \code{weights}. Use it when some
+transitions, such as recent ones, should count for more than others.
 }}
 
-\item{n_years}{Optional. The number of most recent year-to-year transitions
-to use (not the number of years). With no gaps, \code{n_years = 3} needs four
-consecutive years of data. If there are fewer transitions, all are used.}
+\item{n_years}{Optional. How many of the most recent transitions to use. A
+transition is the change from one year to the next, so \code{n_years = 3} needs
+four years of data in a row. If there are fewer transitions, all are used.}
 
-\item{weights}{One weight per transition used, newest first. With three
-transitions, \code{weights = c(3, 2, 1)} gives the latest transition the most
-weight. Weights must be numeric, finite, non-missing, and non-negative,
-with a positive sum. Supply weights only with \code{method = "weighted"}.}
+\item{weights}{One weight for each transition used, newest first. With three
+transitions, \code{weights = c(3, 2, 1)} gives the latest one the most weight.
+Weights can't be negative, infinite, or missing, and at least one must be
+more than zero. Use only with \code{method = "weighted"}.}
 
-\item{grade_order}{Optional character vector giving the low-to-high grade
-order. If omitted, factor levels, numeric ordering, or (with a warning)
-alphabetical ordering is used.}
+\item{grade_order}{Optional. The grades from lowest to highest, as a character
+vector. If you leave it out, the order comes from the factor levels if the
+grade column is a factor. Otherwise, grades are sorted as numbers if
+possible, or alphabetically with a warning.}
 }
 \value{
-A data frame with columns \code{grade_from}, \code{grade_to}, and \code{ratio},
-one row per non-entry grade.
+A data frame with columns \code{grade_from}, \code{grade_to}, and \code{ratio}. It
+has one row for each grade except the lowest.
 }
 \description{
-Calculates cohort survival / grade progression ratios from historical
-grade-level enrollment. For each grade above the entry grade, the ratio is
-its enrollment divided by enrollment in the grade below one year earlier,
-summarised across the available year-to-year transitions.
+Calculates grade progression ratios from past enrollment. A ratio compares
+enrollment in a grade with enrollment in the grade below it one year earlier.
+For example, 100 kindergartners in 2022 and 92 first-graders in 2023 give a
+ratio of 0.92. \code{progression_ratios()} calculates a ratio for each pair of
+years, then combines them into one ratio for each grade. The lowest grade has
+no ratio because no grade feeds into it.
 }
 \details{
-Only transitions between consecutive calendar years are used. If the history
-has gaps but at least one pair of consecutive years, the gaps are reported in
-a warning and never bridged. A history with no consecutive pair is an error.
-The gap check covers the whole history before \code{n_years} picks the most recent
-transitions, so an old gap still warns even if it falls outside the selected
-transitions.
+This is also called the cohort survival method.
 }
+\section{Missing years}{
+
+Ratios are only calculated between one year and the next. If a year is missing
+from \code{data}, you get a warning and the transitions that need that year are
+skipped. All years in \code{data} are checked, so you may get this warning even if
+\code{n_years} leaves out the years around the gap. If \code{data} has no two years in a
+row, you get an error.
+}
+
 \examples{
 history <- data.frame(
   year = rep(2021:2023, each = 3),
@@ -78,15 +86,13 @@ history <- data.frame(
 )
 progression_ratios(history)
 
-# For method = "weighted", weights align most-recent to oldest: here the
-# 2022->2023 transition gets weight 2 and 2021->2022 gets weight 1.
+# Weights go from newest to oldest. Here, 2022 to 2023 gets a weight of 2
+# and 2021 to 2022 gets a weight of 1.
 progression_ratios(history, method = "weighted", weights = c(2, 1))
 
-# The same K -> 1 ratio via stats::weighted.mean(). Unlike `weights`
-# above, weighted.mean() pairs each weight with the value at the same
-# position. The per-year ratios run oldest to newest, so the weights
-# must be reversed to line up.
-k_ratios <- c(95 / 100, 99 / 110) # 2021->2022, then 2022->2023
+# You can check the K to 1 ratio with stats::weighted.mean(). These ratios
+# go from oldest to newest, so reverse the weights to match.
+k_ratios <- c(95 / 100, 99 / 110) # 2021 to 2022, then 2022 to 2023
 stats::weighted.mean(k_ratios, rev(c(2, 1)))
 }
 \seealso{

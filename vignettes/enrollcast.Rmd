@@ -17,13 +17,29 @@ library(enrollcast)
 
 ## The grade progression ratio method
 
-The grade progression ratio method, also called cohort survival, projects
-enrollment from one question: of this year's students in grade *g*, how many
-will be in grade *g+1* next year? The answer, a ratio, folds net retention,
-migration, and grade repetition into one number. `enrollcast` estimates these
-ratios from past enrollment and applies them with a matrix projection.
+The grade progression ratio method, also called cohort survival, starts from
+one question: of this year's students in one grade, how many will be in the
+next grade next year?
 
-## A small district
+The answer is a ratio. If a school has 100 kindergartners this year and 92
+first-graders next year, the kindergarten-to-grade-1 ratio is 0.92. The ratio
+captures every reason the number changed: students who left, students who
+arrived, and students who repeated a grade.
+
+`enrollcast` estimates these ratios from past enrollment, then uses them to
+project future enrollment.
+
+This guide uses these terms:
+
+- **Entry grade:** the lowest grade in your data, such as kindergarten.
+- **Transition:** the change from one year to the next, such as 2022 to 2023.
+- **Base year:** the year the projection starts from, usually the latest year
+  you have data for.
+- **Horizon:** the number of years you project.
+
+## Example data
+
+This example uses three years of enrollment for three grades:
 
 ```{r}
 history <- data.frame(
@@ -34,32 +50,32 @@ history <- data.frame(
 history
 ```
 
-## Step 1: progression ratios
+## Step 1: Estimate progression ratios
 
 ```{r}
 ratios <- progression_ratios(history, method = "mean")
 ratios
 ```
 
-`progression_ratios()` only uses pairs of consecutive calendar years. If the
-history has a gap, it warns and uses the consecutive pairs on either side; it
-never builds a transition across the missing years. A history with no
-consecutive pair is an error. The gap check covers the whole history before
-`n_years` picks the most recent transitions, so an old gap still warns even if
-it falls outside the transitions you asked for.
+`progression_ratios()` compares each year with the year right after it. If a
+year is missing from your data, the function warns you and skips the
+transitions that need that year. It checks all of your data for missing years,
+even if you use `n_years` to select only recent transitions. If your data has
+no two years in a row, you get an error.
 
-Each ratio sits on the sub-diagonal of the projection matrix, where it moves
-students from one grade into the next. The entry-grade row is zero because you
-supply entry enrollment yourself.
+You don't need to build a matrix yourself, but you can look at the one
+`enrollcast` uses. Each ratio appears where the row for a grade meets the
+column for the grade below it. The entry-grade row is all zeros because you
+supply those numbers yourself.
 
 ```{r}
 progression_matrix(ratios)
 ```
 
-## Step 2: project forward
+## Step 2: Project enrollment
 
-The entry grade (kindergarten here) has no grade below it, so you supply its
-future values, for example from a birth-cohort or housing model.
+No grade feeds into the entry grade (kindergarten here), so you need to supply
+its future enrollment. You might base it on birth data or planned housing.
 
 ```{r}
 base <- history[history$year == 2023, c("grade", "enrollment")]
@@ -75,8 +91,8 @@ projection
 
 ## Combining history and projection
 
-`project_enrollment()` returns only the projected years. To plot history and
-projection together, bind them:
+`project_enrollment()` returns only the projected years. To put past and
+projected enrollment in one table, for example to plot them, combine the two:
 
 ```{r}
 observed <- data.frame(
@@ -90,81 +106,108 @@ head(combined)
 
 ## What a projection can and can't tell you
 
-A projection from `enrollcast` shows what happens to enrollment if each grade
-keeps passing students to the next at the rates you estimated, and the entry
-grade enrolls the numbers you supplied. It is a scenario built on those two
-inputs, not a forecast with a known accuracy.
+A projection shows what would happen if two things were true:
+
+- students keep moving from grade to grade at the rates you estimated
+- the entry grade enrolls the numbers you supplied
+
+If either turns out differently, so will enrollment.
 
 ### There is no margin of error
 
-`project_enrollment()` returns one number per grade and year. It gives no
-prediction interval, standard error, or range, and the package does not
-measure how accurate past projections were. Decimals in the output don't mean
-the projection is precise. To see how far off the method has been for your
-data, project years you have already observed and compare (see "Checking a
-projection against history" below).
+`project_enrollment()` returns one number for each grade and year. It doesn't
+give a range or say how likely the number is to be right. Decimals in the
+output don't mean the projection is precise.
 
-### Ratios are assumed to hold
+To see how far off the method would have been for your data, see [Checking a
+projection against history](#checking-a-projection-against-history).
 
-When you pass `ratios` (rather than a `schedule`), `project_enrollment()`
-applies the same progression ratios in every projected year. In the example
-above, grade 1 is always 0.925 of the previous year's kindergarten class:
-125 × 0.925 = 115.625 in 2025 and 130 × 0.925 = 120.25 in 2026. Anything
-that changes how students move between grades after the base year is outside
-the projection: a boundary change, a nearby school opening or closing, new
-charter seats, a change in retention policy, or a shift in migration.
+### Ratios stay the same every year
 
-A past year with a boundary change, a closure, or pandemic disruption can pull
-a summarised ratio away from what you expect next. Use `n_years` to drop older
-transitions, choose a summary method that gives unusual years less weight, or
-edit the ratios table before projecting. `n_years` counts transitions, not
-years: with no gaps, `n_years = 3` needs four consecutive years of data. If the
-history has fewer transitions, all of them are used.
+When you supply `ratios`, `project_enrollment()` uses the same ratios for every
+projected year. In the example above, grade 1 is always 0.925 times the
+previous year's kindergarten enrollment:
 
-Ratios from small groups are noisy. In a grade of 20, two students moving away
-changes that year's ratio by 0.1. Projections for a small school will change
-more each time you add a year of data than projections for a district.
+- 2025: 125 × 0.925 = 115.625
+- 2026: 130 × 0.925 = 120.25
 
-To let ratios change over the horizon, pass a list of ratios tables or
-matrices to `swing_schedule()`, or build a schedule yourself (see the
-Schedules section of `?project_enrollment`).
+The projection doesn't know about anything that changes these rates after the
+base year. Examples are a new school boundary, a school opening or closing
+nearby, or a new policy on repeating grades.
 
-### Entry numbers drive long horizons
+Unusual years in your data also affect the ratios. A boundary change, a school
+closure, or the pandemic can make a ratio higher or lower than you should
+expect in future. You can:
 
-For projections built directly from `ratios`, `enrollcast` does not project
-the entry grade. Its value each year comes from you. If you leave `entry` as
-`NULL`, the base-year value is held flat for every projected year, with a
-warning. Each entry class then moves up by the ratios, so the base year's
-grades drop out of the projection one at a time. Once the horizon reaches the
-number of grades, none of the base year's classes are left. In a K to 12
-projection, every grade from year 13 onward comes from the entry numbers and
-the ratios (with `entry = NULL`, those entry numbers are still the base-year
-value). The further out you project, the more the result depends on where the
-entry numbers came from.
+- use `n_years` to leave out older transitions
+- choose a `method` that gives unusual years less weight, such as `"median"`
+- edit the ratios table before you project
 
-### Enrollment is fractional on purpose
+`n_years` counts transitions, not years. For example, `n_years = 3` needs four
+years of data in a row. If your data has fewer transitions, all of them are
+used.
 
-Each value is an expected count and is not rounded, so a grade can show
-95.81579 students. Keep unrounded values for any further calculation and
-round only for presentation. Rounded grades will not always add up to the
-rounded total, so round the total from the unrounded grades.
+Ratios are less reliable for small groups. In a grade of 20, two students
+moving away changes that year's ratio by 0.1. Expect projections for a small
+school to change more than projections for a district each time you add a year
+of data.
 
-### Each call stands alone
+To use different ratios in different years, see [Changing ratios and opening
+grades](#changing-ratios-and-opening-grades).
 
-`project_enrollment()` projects one grade-by-year series. Projections for
-different schools are not reconciled with each other or with a projection of
-the district or city total, so summed school projections can differ from a
-total projected directly. Movement between schools, sectors, or programs shows
-up only through each school's own ratios. Targets you give a schedule,
-including the swing and recovery totals in `swing_schedule()`, are applied as
-given: the grades are rescaled to hit them, and nothing checks whether the
-targets are realistic.
+### Long projections depend on your entry numbers
+
+`enrollcast` doesn't estimate future entry-grade enrollment. You supply it with
+`entry`. If you don't, `project_enrollment()` warns you and uses the base-year
+number for every projected year.
+
+Each year, one more grade is made up of students from your entry numbers
+instead of students enrolled in the base year. In a K to 12 projection, this
+includes every grade from year 13 onward. The further ahead you project, the
+more the results depend on your entry numbers.
+
+### Projected enrollment isn't rounded
+
+Each value is an expected count, so a grade can show 95.81579 students. Use the
+unrounded values in any further calculations, and round only the numbers you
+present. To get a total, add the unrounded grades and then round. The rounded
+grades may not add up to exactly that number.
+
+### Schools are projected separately
+
+`project_enrollment()` projects one school, district, or other group at a time,
+using only the data you give it for that group. This has two effects.
+
+**School projections may not add up to the district projection.** Suppose a
+district has two schools. You can project each school and add the results, or
+add the schools' enrollment together first and project the total:
+
+|                    | K last year | Grade 1 this year | Ratio | K this year | Projected grade 1 next year |
+|:-------------------|------------:|------------------:|------:|------------:|----------------------------:|
+| School A           |         100 |                90 |  0.90 |          60 |                          54 |
+| School B           |          50 |                50 |  1.00 |          90 |                          90 |
+| Both, as one group |         150 |               140 | 0.933 |         150 |                         140 |
+
+Projected separately, the two schools have 54 + 90 = 144 first-graders.
+Projected as one group, they have 140. The answers differ because each school
+has its own ratio, and the group's ratio is a blend of the two. `enrollcast`
+doesn't adjust either answer to match the other. If your school figures must
+add up to a district total, you need to adjust them yourself.
+
+**Moves between schools aren't tracked.** If students often leave School A for
+School B, past moves lower A's ratios and raise B's. But if you expect more
+students to move in future, changing A's projection doesn't change B's. You
+need to change both.
 
 ### Checking a projection against history
 
-Hold back the most recent observed year, project it from the years before,
-and compare. Here the kindergarten value is the observed 2023 class, so
-kindergarten matches by construction and the error comes from the ratios.
+You can test the method on a year you already have data for. Leave out the most
+recent year, project it from the earlier years, and compare the result with
+what happened.
+
+This example projects 2023 from 2021 and 2022. It uses the actual 2023
+kindergarten enrollment as the entry number, so kindergarten always matches.
+Any error in the other grades comes from the ratios.
 
 ```{r}
 train <- history[history$year <= 2022, ]
@@ -183,21 +226,31 @@ comparison$error <- comparison$enrollment - comparison$observed
 comparison
 ```
 
-Grade 1 comes out 5.5 students high because the kindergarten-to-grade-1
-ratio fell from 0.95 in 2021-to-2022 to 0.90 in 2022-to-2023. With a longer
-history, repeat this for several held-out years and horizons before quoting a
-projection in a budget. Test with the same summary method and `n_years` you
-plan to use for the projection.
+The projection for grade 1 is 5.5 students too high. The
+kindergarten-to-grade-1 ratio was 0.95 from 2021 to 2022 but fell to 0.90 from
+2022 to 2023.
 
-## Modeling a school modernization swing
+Before you use a projection in a budget, repeat this test for several past
+years if you have the data. Also test projections more than one year ahead. Use
+the same `method` and `n_years` that you plan to use for the real projection.
 
-A school that moves to temporary space during a modernization (a "swing")
-usually loses students, then regains them after it moves back.
-`swing_schedule()` builds a year-by-year schedule for this. Every year,
-including swing and recovery years, classes move up by the progression ratios
-and a new entry class arrives. The grades are then rescaled to a school total:
-the base-year total in swing years, and a target you supply in recovery
-years.
+## Modeling a temporary school move
+
+When a school is modernized, it may move to temporary space (a "swing"). It
+usually loses students during the move and regains them after it returns.
+`swing_schedule()` models this in three stages:
+
+1. **Swing years:** total enrollment stays at the base-year total.
+2. **Recovery years:** total enrollment matches the targets you supply.
+3. **Later years:** enrollment follows the ratios and your entry numbers, with
+   no target.
+
+In every stage, students move up a grade each year and a new entry class
+arrives. In swing and recovery years, all grades are then scaled up or down by
+the same percentage so that they add up to that year's total.
+
+In this example, `depressed` is enrollment in the base year, after the school
+has lost students because of the move:
 
 ```{r}
 depressed <- c(K = 80, `1` = 66, `2` = 60)
@@ -210,30 +263,38 @@ recovered
 tapply(recovered$enrollment, recovered$year, sum)
 ```
 
-The first two totals equal `sum(depressed)`, 206, and the next three are the
-recovery targets 225, 245, and 260. In each of these years, every grade is
-multiplied by the same factor, the target divided by the projected total
-(`T[h] / sum(n[h])`), so the grades add up to the target. Those rescaled grades
-are the students who move up the following year. The entry class is rescaled
-too, so reported entry enrollment in these years is the supplied value times
-that factor. A larger supplied entry class still gives a larger reported one.
+The totals for the first two years equal the base-year total, 206. The next
+three match the recovery targets: 225, 245, and 260.
 
-After the last target year, nothing is rescaled. The school carries on from the
-recovered grades using the progression ratios and the supplied `entry` values,
-which are reported as given. If the final target is far from the level the
-ratios and entry values can sustain, later totals drift toward that level.
-Recovery growth can also inflate a school's own ratios. In that case, pass
-`ratios` as a list and use ordinary ratios for the years after recovery (see
-the next section).
+Keep these points in mind:
+
+- **Targets aren't checked.** `enrollcast` scales the grades to match your
+  targets, even if the targets aren't realistic.
+- **Entry numbers are scaled too.** In swing and recovery years, the entry
+  grade in the output will usually differ from the number you supplied. In
+  later years, it is exactly the number you supplied.
+- **Totals can shift after recovery.** The scaled grades are the starting point
+  for the next year. If your last target is much higher or lower than the
+  ratios and entry numbers support, later totals will move away from it.
+- **Ratios from recovery years can be too high.** They include students coming
+  back to the school, which won't continue. If your ratios come from those
+  years, use typical ratios for the years after recovery. The next section
+  shows how to change ratios by year.
 
 ### Changing ratios and opening grades
 
-To vary ratios by year, pass a list of `horizon` ratios tables or projection
-matrices. Every matrix must use the same grade names, in the same order, for
-its rows and columns, including grades that haven't opened yet. A grade stays
-closed while its row is zero; give it its progression ratio from the year it
-opens. An entry value of zero keeps the entry grade closed. Targets are
-whole-school totals, so set each one for the grades open that year.
+To use different ratios in different years, give `ratios` a list with one
+ratios table or projection matrix for each projected year. Every one must cover
+the same grades in the same order, including grades that haven't opened yet.
+
+To keep a grade closed, set its row in the matrix to zero. In the year it
+opens, use a matrix that has its ratio. To keep the entry grade closed, set its
+`entry` value to zero.
+
+Recovery targets are for the whole school, so set each one to cover only the
+grades open that year.
+
+In this example, grade 2 is closed for two years and opens in the third:
 
 ```{r}
 m <- progression_matrix(ratios)
@@ -247,33 +308,25 @@ opening <- swing_schedule(
 project_enrollment(c(K = 80, `1` = 66, `2` = 0), schedule = opening)
 ```
 
-### Schedule targets and missing values
+### Building your own schedule
 
-Each step in a schedule is `list(matrix = m, entry = value)`, plus an optional
-`total` that rescales that year's grades. `total = "base"` uses the sum of the
-base-year grades, and a number sets the target directly. The rescaled grades
-carry into the next step. A step without a `total` isn't rescaled. You can
-still build identity or diagonal steps by hand and pass them to
-`project_enrollment()`.
+`swing_schedule()` returns a list with one step for each projected year. You
+can also build this list yourself and pass it to `project_enrollment()`. Each
+step is `list(matrix = m, entry = value)`. To scale a year's grades to a total,
+add `total`: use a number, or `"base"` for the base-year total.
 
-Schedule matrices can contain `NA` or `NaN` coefficients.
-`project_enrollment()` keeps them and warns instead of filling them in. A
-missing coefficient can make its grade missing in the output. If that grade is
-still missing after the entry value is applied, the next year's matrix
-multiplication makes every grade missing, because zero times a missing value
-is still missing. A non-`NULL` entry value then restores only the entry grade.
-
-Rescaling needs a finite, positive projected total. A missing or infinite total
-is an error, and so is a positive target when the projection is zero. If both
-the projection and the target are zero, the grades are left as they are. A
-zero target on a positive projection empties the school that year, so a later
-target has only the entry classes that arrive afterwards to rescale.
+For the full rules, including how missing values and totals of zero are
+handled, see the Schedules section of `?project_enrollment`.
 
 ### Updating code written for enrollcast 0.1.0
 
-In enrollcast 0.1.0, `swing_schedule()` froze the grade mix during swing and
-recovery years and took recovery multipliers. To update an older call, supply
-`entry` values for the whole `horizon` and replace the multipliers with annual
-totals. Whole-school multipliers `multipliers` become the targets
-`sum(depressed) * cumprod(multipliers)`. Grade-specific recovery matrices are
-no longer accepted.
+In enrollcast 0.1.0, students didn't move up a grade during swing and recovery
+years, and `recovery` took multipliers. To update your code:
+
+1. Supply an `entry` value for every projected year.
+2. Replace the multipliers with yearly totals. For example, if you used
+   `recovery = c(1.09, 1.09, 1.06)`, use
+   `recovery = sum(depressed) * cumprod(c(1.09, 1.09, 1.06))`, where
+   `depressed` is your base-year enrollment.
+
+`recovery` no longer accepts a matrix of multipliers for each grade.
