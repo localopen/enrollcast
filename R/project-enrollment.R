@@ -519,14 +519,18 @@ run_projection <- function(
 #'   steps, such as one produced by [swing_schedule()]. See the Schedules
 #'   section for what a step contains. When supplied, `ratios` and `entry` must
 #'   be `NULL`, and `horizon` defaults to the number of steps.
-#' @param start_year Optional integer label for the base year; output years
-#'   start at `start_year + 1`. It and every resulting year must fit in R's
-#'   integer range. If `NULL`, the year comes from `base$year` when present;
-#'   that column must hold a single integer value in the same range. Without a
-#'   year column, output years are `1` to `horizon`.
+#' @param start_year The base year used to label the projection. For example,
+#'   `start_year = 2023` labels projected years 2024, 2025, and so on. If
+#'   `NULL`, `base$year` is used when present; otherwise, projected years are
+#'   numbered from `1` to `horizon`. If you supply a base year, it must be a
+#'   single whole number. The base year and all projected years must fit in R's
+#'   integer range.
 #'
 #' @return A long data frame with columns `year`, `grade`, and `enrollment`,
-#'   covering the projected years only.
+#'   covering the projected years only. Enrollment is not rounded: values are
+#'   expected counts and can be fractional, so round only for presentation.
+#'   Projections carry no margin of error; see `vignette("enrollcast")`.
+#' @family projection workflow
 #' @export
 #'
 #' @examples

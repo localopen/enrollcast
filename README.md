@@ -17,13 +17,17 @@ badge](https://localopen.r-universe.dev/badges/:name)](https://localopen.r-unive
 coverage](https://codecov.io/gh/localopen/enrollcast/graph/badge.svg)](https://app.codecov.io/gh/localopen/enrollcast)
 <!-- badges: end -->
 
-`enrollcast` projects school enrollment with the cohort survival / grade
-progression ratio method, implemented as a matrix projection. It works
-on one grade-by-year enrollment series at a time, so you can use it at
-any level (school, district, local education agency, or city) and with
-any number of grades.
+`enrollcast` projects school enrollment using the grade progression
+ratio method (also called cohort survival), implemented as a matrix
+projection. It works on one grade-by-year enrollment series at a time,
+so you can use it at any level (school, district, local education
+agency, or city) and with any number of grades.
 
-**Awesome hex logo provided by Adam Higerd.**
+A progression ratio compares enrollment in a grade with enrollment in
+the previous grade one year earlier. A kindergarten-to-grade-1 ratio of
+0.925 means 92.5 first-graders next year for every 100 kindergartners
+this year. A ratio above 1 means enrollment grew as the group moved up a
+grade.
 
 ## Installation
 
@@ -79,6 +83,11 @@ projection
 #> 9 2026     2  111.90607
 ```
 
+Projected enrollment is not rounded and carries no margin of error. Read
+[“What a projection can and can’t tell
+you”](https://localopen.github.io/enrollcast/dev/articles/enrollcast.html#what-a-projection-can-and-cant-tell-you)
+before using a projection in a budget.
+
 Inspect the underlying projection matrix at any time:
 
 ``` r
@@ -125,3 +134,13 @@ projections$North
 #> 8 2026     1   92.50000
 #> 9 2026     2   89.52485
 ```
+
+## Learn more
+
+- `vignette("enrollcast")` walks through the projection workflow and
+  shows how to check a projection against historical enrollment.
+- `swing_schedule()` models enrollment when a school moves to temporary
+  space and then recovers. See `vignette("enrollcast")` for an example
+  and `?swing_schedule` for the arguments.
+
+**Acknowledgments:** Hex logo by Adam Higerd.

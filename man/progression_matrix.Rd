@@ -24,11 +24,11 @@ A square numeric matrix with grade dimnames.
 }
 \description{
 Builds the matrix that advances enrollment by one year. Progression ratios go
-on the sub-diagonal, so each grade above the entry grade is fed by the grade
-below it. The entry-grade row is zero because you supply entry enrollment to
-\code{\link[=project_enrollment]{project_enrollment()}} yourself. The ratios must form a single chain from the
-lowest grade to the highest: each \code{grade_to} must be the grade directly above
-its \code{grade_from}.
+on the sub-diagonal (the cells just below the main diagonal), so each grade
+above the entry grade is fed by the grade below it. The entry-grade row is
+zero because you supply entry enrollment to \code{\link[=project_enrollment]{project_enrollment()}} yourself.
+The ratios must form a single chain from the lowest grade to the highest:
+each \code{grade_to} must be the grade directly above its \code{grade_from}.
 }
 \examples{
 ratios <- data.frame(
@@ -38,3 +38,9 @@ ratios <- data.frame(
 )
 progression_matrix(ratios)
 }
+\seealso{
+Other projection workflow:
+\code{\link[=progression_ratios]{progression_ratios()}},
+\code{\link[=project_enrollment]{project_enrollment()}}
+}
+\concept{projection workflow}

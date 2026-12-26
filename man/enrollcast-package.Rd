@@ -8,7 +8,21 @@
 \description{
 \if{html}{\figure{logo.svg}{options: style='float: right' alt='logo' width='120'}}
 
-Projects school enrollment using the cohort survival / grade progression ratio method described in Webster (1970) \doi{10.1080/00220973.1970.11011238}, implemented as a matrix projection. Works at any level of aggregation and any number of grades. Provides functions to compute progression ratios from historical grade-level enrollment and to project future enrollment forward an arbitrary horizon.
+Projects school enrollment using the grade progression ratio method (also called cohort survival) described in Webster (1970) \doi{10.1080/00220973.1970.11011238}. Estimates ratios from historical enrollment and applies them in a matrix projection for a school, district, or other group of schools over any number of years. Also models enrollment during a school's temporary move and recovery.
+}
+\details{
+To project enrollment:
+\enumerate{
+\item Estimate grade progression ratios from past enrollment with
+\code{\link[=progression_ratios]{progression_ratios()}}.
+\item Inspect how grades advance with \code{\link[=progression_matrix]{progression_matrix()}}.
+\item Project enrollment from a base year with \code{\link[=project_enrollment]{project_enrollment()}}.
+}
+
+Use \code{\link[=swing_schedule]{swing_schedule()}} to model enrollment during a temporary school move
+and the recovery afterwards.
+
+See \code{vignette("enrollcast")} for worked examples and projection limitations.
 }
 \seealso{
 Useful links:
@@ -28,4 +42,3 @@ Authors:
 }
 
 }
-\keyword{internal}

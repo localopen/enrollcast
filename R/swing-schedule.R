@@ -113,7 +113,7 @@ swing_matrices <- function(
   matrices
 }
 
-#' Build a swing/recovery projection schedule
+#' Build a projection schedule for a school swing and recovery
 #'
 #' Builds a per-year [project_enrollment()] schedule for a school that moves to
 #' temporary space ("swing") and then recovers. Every year, classes move up by
@@ -163,6 +163,7 @@ swing_matrices <- function(
 #'   argument of [project_enrollment()]. Each step contains `matrix` and
 #'   `entry`; swing steps also have `total = "base"` and recovery steps have
 #'   a numeric `total`.
+#' @seealso [project_enrollment()]
 #' @export
 #'
 #' @examples

@@ -260,28 +260,38 @@ check_n_years <- function(n_years, call = rlang::caller_env()) {
 #' transitions, so an old gap still warns even if it falls outside the selected
 #' transitions.
 #'
-#' @param data A long data frame or data-frame subclass of historical enrollment
-#'   with one row per grade per year. Enrollment may be `NA`, but non-missing
-#'   values must be finite and non-negative; `NaN` and infinite values are
-#'   rejected. Year values must be coercible to finite integers and must not be
-#'   missing.
+#' @param data Historical enrollment used to estimate progression ratios.
+#'   Supply a data frame in long format, with one row per grade per year.
+#'   Data-frame subclasses such as tibbles also work. Enrollment must be
+#'   numeric and may be `NA`, but cannot be negative, infinite, or `NaN`.
+#'   Years must be non-missing and convertible to finite whole numbers.
 #' @param year,grade,enrollment Distinct, non-missing character scalars naming
 #'   columns in `data`. Defaults are `"year"`, `"grade"`, and `"enrollment"`.
 #' @param method How to summarise per-year ratios into one ratio per grade:
-#'   `"mean"` (default), `"geometric"`, `"median"`, `"last"` (most recent
-#'   transition only), or `"weighted"`.
-#' @param n_years Optional. Use only the `n_years` most recent transitions
-#'   between consecutive years. If there are fewer, all are used.
-#' @param weights For `method = "weighted"`, a finite, non-missing,
-#'   non-negative numeric vector aligned most-recent to oldest, with one weight
-#'   per transition year used and a positive sum. Do not supply weights for
-#'   other methods.
+#'   - `"mean"` (default): The average of all transitions, weighted equally.
+#'     Suits a stable history.
+#'   - `"median"`: The middle ratio. Limits the influence of unusually high or
+#'     low ratios.
+#'   - `"geometric"`: The geometric mean. Unusually high ratios pull it up less
+#'     than they do `"mean"`.
+#'   - `"last"`: The most recent available ratio for each grade. Suits a
+#'     lasting change, such as a new school boundary.
+#'   - `"weighted"`: An average using your `weights`. Gives some transitions,
+#'     such as recent ones, more influence without discarding the rest.
+#' @param n_years Optional. The number of most recent year-to-year transitions
+#'   to use (not the number of years). With no gaps, `n_years = 3` needs four
+#'   consecutive years of data. If there are fewer transitions, all are used.
+#' @param weights One weight per transition used, newest first. With three
+#'   transitions, `weights = c(3, 2, 1)` gives the latest transition the most
+#'   weight. Weights must be numeric, finite, non-missing, and non-negative,
+#'   with a positive sum. Supply weights only with `method = "weighted"`.
 #' @param grade_order Optional character vector giving the low-to-high grade
 #'   order. If omitted, factor levels, numeric ordering, or (with a warning)
 #'   alphabetical ordering is used.
 #'
 #' @return A data frame with columns `grade_from`, `grade_to`, and `ratio`,
 #'   one row per non-entry grade.
+#' @family projection workflow
 #' @export
 #'
 #' @examples

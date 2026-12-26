@@ -1,5 +1,14 @@
 # enrollcast (development version)
 
+* The vignette explains why projections can give fractional counts, what they
+  assume, and how to check them against past enrollment. It also notes that
+  projections do not include a margin of error.
+* The package help page outlines the projection workflow, and the website
+  groups reference topics by task. The README points to the vignette and to
+  `swing_schedule()` for modeling temporary school moves and recovery.
+* `progression_ratios()` help now explains how to choose a summary method,
+  how `n_years` counts transitions, and how to order `weights`.
+
 # enrollcast 0.2.0
 
 * `swing_schedule()` now moves classes up and adds a new entry class every

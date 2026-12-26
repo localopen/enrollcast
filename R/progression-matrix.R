@@ -229,11 +229,11 @@ warn_na_ratios <- function(ratio) {
 #' Build the projection matrix
 #'
 #' Builds the matrix that advances enrollment by one year. Progression ratios go
-#' on the sub-diagonal, so each grade above the entry grade is fed by the grade
-#' below it. The entry-grade row is zero because you supply entry enrollment to
-#' [project_enrollment()] yourself. The ratios must form a single chain from the
-#' lowest grade to the highest: each `grade_to` must be the grade directly above
-#' its `grade_from`.
+#' on the sub-diagonal (the cells just below the main diagonal), so each grade
+#' above the entry grade is fed by the grade below it. The entry-grade row is
+#' zero because you supply entry enrollment to [project_enrollment()] yourself.
+#' The ratios must form a single chain from the lowest grade to the highest:
+#' each `grade_to` must be the grade directly above its `grade_from`.
 #'
 #' @param ratios A data frame or data-frame subclass with columns `grade_from`,
 #'   `grade_to`, and `ratio`, as returned by [progression_ratios()].
@@ -247,6 +247,7 @@ warn_na_ratios <- function(ratio) {
 #'   `grade_to` in `ratios`. It must not contain duplicates or missing values.
 #'
 #' @return A square numeric matrix with grade dimnames.
+#' @family projection workflow
 #' @export
 #'
 #' @examples

@@ -38,15 +38,18 @@ steps, such as one produced by \code{\link[=swing_schedule]{swing_schedule()}}. 
 section for what a step contains. When supplied, \code{ratios} and \code{entry} must
 be \code{NULL}, and \code{horizon} defaults to the number of steps.}
 
-\item{start_year}{Optional integer label for the base year; output years
-start at \code{start_year + 1}. It and every resulting year must fit in R's
-integer range. If \code{NULL}, the year comes from \code{base$year} when present;
-that column must hold a single integer value in the same range. Without a
-year column, output years are \code{1} to \code{horizon}.}
+\item{start_year}{The base year used to label the projection. For example,
+\code{start_year = 2023} labels projected years 2024, 2025, and so on. If
+\code{NULL}, \code{base$year} is used when present; otherwise, projected years are
+numbered from \code{1} to \code{horizon}. If you supply a base year, it must be a
+single whole number. The base year and all projected years must fit in R's
+integer range.}
 }
 \value{
 A long data frame with columns \code{year}, \code{grade}, and \code{enrollment},
-covering the projected years only.
+covering the projected years only. Enrollment is not rounded: values are
+expected counts and can be fractional, so round only for presentation.
+Projections carry no margin of error; see \code{vignette("enrollcast")}.
 }
 \description{
 Projects grade-level enrollment forward any number of years with the grade
@@ -96,3 +99,9 @@ project_enrollment(base, ratios,
   start_year = 2023
 )
 }
+\seealso{
+Other projection workflow:
+\code{\link[=progression_matrix]{progression_matrix()}},
+\code{\link[=progression_ratios]{progression_ratios()}}
+}
+\concept{projection workflow}

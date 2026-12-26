@@ -2,7 +2,7 @@
 % Please edit documentation in R/swing-schedule.R
 \name{swing_schedule}
 \alias{swing_schedule}
-\title{Build a swing/recovery projection schedule}
+\title{Build a projection schedule for a school swing and recovery}
 \usage{
 swing_schedule(
   ratios,
@@ -79,4 +79,7 @@ schedule <- swing_schedule(ratios,
   recovery = c(225, 245, 260), entry = rep(90, 6)
 )
 project_enrollment(c(K = 80, `1` = 66, `2` = 60), schedule = schedule)
+}
+\seealso{
+\code{\link[=project_enrollment]{project_enrollment()}}
 }

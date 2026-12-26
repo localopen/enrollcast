@@ -16,26 +16,37 @@ progression_ratios(
 )
 }
 \arguments{
-\item{data}{A long data frame or data-frame subclass of historical enrollment
-with one row per grade per year. Enrollment may be \code{NA}, but non-missing
-values must be finite and non-negative; \code{NaN} and infinite values are
-rejected. Year values must be coercible to finite integers and must not be
-missing.}
+\item{data}{Historical enrollment used to estimate progression ratios.
+Supply a data frame in long format, with one row per grade per year.
+Data-frame subclasses such as tibbles also work. Enrollment must be
+numeric and may be \code{NA}, but cannot be negative, infinite, or \code{NaN}.
+Years must be non-missing and convertible to finite whole numbers.}
 
 \item{year, grade, enrollment}{Distinct, non-missing character scalars naming
 columns in \code{data}. Defaults are \code{"year"}, \code{"grade"}, and \code{"enrollment"}.}
 
 \item{method}{How to summarise per-year ratios into one ratio per grade:
-\code{"mean"} (default), \code{"geometric"}, \code{"median"}, \code{"last"} (most recent
-transition only), or \code{"weighted"}.}
+\itemize{
+\item \code{"mean"} (default): The average of all transitions, weighted equally.
+Suits a stable history.
+\item \code{"median"}: The middle ratio. Limits the influence of unusually high or
+low ratios.
+\item \code{"geometric"}: The geometric mean. Unusually high ratios pull it up less
+than they do \code{"mean"}.
+\item \code{"last"}: The most recent available ratio for each grade. Suits a
+lasting change, such as a new school boundary.
+\item \code{"weighted"}: An average using your \code{weights}. Gives some transitions,
+such as recent ones, more influence without discarding the rest.
+}}
 
-\item{n_years}{Optional. Use only the \code{n_years} most recent transitions
-between consecutive years. If there are fewer, all are used.}
+\item{n_years}{Optional. The number of most recent year-to-year transitions
+to use (not the number of years). With no gaps, \code{n_years = 3} needs four
+consecutive years of data. If there are fewer transitions, all are used.}
 
-\item{weights}{For \code{method = "weighted"}, a finite, non-missing,
-non-negative numeric vector aligned most-recent to oldest, with one weight
-per transition year used and a positive sum. Do not supply weights for
-other methods.}
+\item{weights}{One weight per transition used, newest first. With three
+transitions, \code{weights = c(3, 2, 1)} gives the latest transition the most
+weight. Weights must be numeric, finite, non-missing, and non-negative,
+with a positive sum. Supply weights only with \code{method = "weighted"}.}
 
 \item{grade_order}{Optional character vector giving the low-to-high grade
 order. If omitted, factor levels, numeric ordering, or (with a warning)
@@ -78,3 +89,9 @@ progression_ratios(history, method = "weighted", weights = c(2, 1))
 k_ratios <- c(95 / 100, 99 / 110) # 2021->2022, then 2022->2023
 stats::weighted.mean(k_ratios, rev(c(2, 1)))
 }
+\seealso{
+Other projection workflow:
+\code{\link[=progression_matrix]{progression_matrix()}},
+\code{\link[=project_enrollment]{project_enrollment()}}
+}
+\concept{projection workflow}
