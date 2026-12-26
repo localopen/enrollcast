@@ -228,25 +228,23 @@ warn_na_ratios <- function(ratio) {
 
 #' Build the projection matrix
 #'
-#' Builds the matrix that advances enrollment by one year. Progression ratios go
-#' on the sub-diagonal, so each grade above the entry grade is fed by the grade
-#' below it. The entry-grade row is zero because you supply entry enrollment to
-#' [project_enrollment()] yourself. The ratios must form a single chain from the
-#' lowest grade to the highest: each `grade_to` must be the grade directly above
-#' its `grade_from`.
+#' Builds the matrix that moves enrollment forward by one year. Each row and
+#' column is a grade. Each ratio appears where the row for a grade meets the
+#' column for the grade below it. The entry grade is the lowest grade. Its row is
+#' all zeros because you supply its enrollment to [project_enrollment()].
 #'
-#' @param ratios A data frame or data-frame subclass with columns `grade_from`,
-#'   `grade_to`, and `ratio`, as returned by [progression_ratios()].
-#'   `grade_from` and `grade_to` must not be missing. `ratio` must be numeric,
-#'   non-negative, and finite. An infinite ratio (from a feeder grade with zero
-#'   enrollment) is an error. `NA`/`NaN` ratios, for example from sparse
-#'   history, stay in the matrix with a warning.
-#' @param grade_order Optional character vector giving the low-to-high grade
-#'   order. If omitted, the order is rebuilt from the chain of transitions.
-#'   Every grade in `grade_order` except the entry grade must appear as a
-#'   `grade_to` in `ratios`. It must not contain duplicates or missing values.
-#'
-#' @return A square numeric matrix with grade dimnames.
+#' @param ratios The progression ratios, usually from [progression_ratios()].
+#'   To supply your own, use a data frame (tibbles also work) with columns
+#'   `grade_from`, `grade_to`, and `ratio`. The rows must link every grade to the
+#'   next one up, with no gaps, repeats, or missing grade names. Ratios can't be
+#'   negative or infinite. A ratio is infinite if the lower grade had no
+#'   students. Missing ratios (`NA` or `NaN`) are kept, with a warning.
+#' @param grade_order Optional. The grades from lowest to highest, as a character
+#'   vector with no repeated or missing values. If you leave it out, the order
+#'   comes from `grade_from` and `grade_to`. Every grade except the lowest must
+#'   appear in the `grade_to` column of `ratios`.
+#' @return A square numeric matrix. The row and column names are the grades.
+#' @family projection workflow
 #' @export
 #'
 #' @examples

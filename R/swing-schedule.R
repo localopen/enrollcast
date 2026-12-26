@@ -113,56 +113,61 @@ swing_matrices <- function(
   matrices
 }
 
-#' Build a swing/recovery projection schedule
+#' Build a schedule for a temporary school move and recovery
 #'
-#' Builds a per-year [project_enrollment()] schedule for a school that moves to
-#' temporary space ("swing") and then recovers. Every year, classes move up by
-#' the grade progression ratios and a new entry class arrives. The grades are
-#' then rescaled to the base-year school total in swing years, and to the annual
-#' totals you supply in recovery years.
+#' Builds a schedule for a school that moves to temporary space (a "swing") and
+#' then recovers. Pass the result to the `schedule` argument of
+#' [project_enrollment()].
 #'
-#' The rescaled grades are the students who move up the next year. After the
-#' last swing or recovery year, nothing is rescaled: the projection continues
-#' from the recovered grades using the progression ratios and the supplied
-#' `entry` values. If the final target is far from the level the ratios and
-#' entry values can sustain, later totals drift toward that level. Recovery
-#' growth can also inflate a school's own ratios; in that case, pass `ratios` as
-#' a list and use ordinary ratios for the years after recovery.
+#' Every year, students move up a grade and a new entry class arrives. The
+#' schedule has three stages:
 #'
-#' To update calls written for enrollcast 0.1.0, see `vignette("enrollcast")`.
+#' 1. **Swing years:** grades are scaled so that total enrollment stays at the
+#'    base-year total.
+#' 2. **Recovery years:** grades are scaled to add up to the totals you supply in
+#'    `recovery`.
+#' 3. **Later years:** grades aren't scaled. Enrollment follows the ratios and
+#'    your `entry` values.
+#'
+#' Each year starts from the previous year's scaled grades. If your last recovery
+#' total is much higher or lower than the ratios and `entry` values support, later
+#' totals will move away from it.
+#'
+#' Ratios based on recovery years can be too high, because they include students
+#' coming back to the school. In that case, supply `ratios` as a list and use
+#' typical ratios for the years after recovery.
+#'
+#' To update code written for enrollcast 0.1.0, see `vignette("enrollcast")`.
 #'
 #' @inheritParams project_enrollment
 #' @inheritParams progression_matrix
-#' @param ratios A ratios table as accepted by [progression_matrix()], a square
-#'   projection matrix with grade dimnames, or a list of `horizon` such tables
-#'   or matrices, one per projected year including swing and recovery years.
-#'   All matrices must have identical grade dimnames in the same order, matching
-#'   `grade_order` if supplied. To open a grade later, include it in every
-#'   year's matrix and give it a zero row until it opens.
-#' @param swing_years Number of swing years at the start (a non-negative
-#'   integer). In these years the school total stays at the total of the `base`
-#'   passed to [project_enrollment()], while the grade mix progresses normally.
-#' @param recovery Annual school target totals for the years right after the
-#'   swing, one value per year. Values must be finite, non-missing, and
-#'   non-negative. Use `numeric(0)` for no recovery years. These are totals,
-#'   not year-over-year multipliers.
-#' @param entry Required exogenous entry-grade enrollment for every projected
-#'   year, including swing and recovery: a numeric vector of length `horizon`,
-#'   or a data frame with an `enrollment` or `value` column. Values must be
-#'   finite, non-missing, and non-negative. In swing and recovery years the
-#'   entry grade is rescaled with the other grades, so reported entry enrollment
-#'   is the supplied value times that year's rescaling factor. A larger entry
-#'   class still gives a larger reported one. In later years the supplied values
-#'   are used as given.
-#' @param grade_order Optional character vector giving the low-to-high grade
-#'   order for every year. If omitted, each ratios table's order is rebuilt from
-#'   its chain of transitions, and supplied matrices keep their dimname order.
-#'   Every year must end up with the same grade order.
+#' @param ratios The progression ratios. Supply one of these:
+#'   - a table of ratios, such as one from [progression_ratios()]
+#'   - a projection matrix, such as one from [progression_matrix()]
+#'   - a list of tables or matrices, with one for each projected year, to use
+#'     different ratios in different years
 #'
-#' @return A list of `horizon` projection steps suitable for the `schedule`
-#'   argument of [project_enrollment()]. Each step contains `matrix` and
-#'   `entry`; swing steps also have `total = "base"` and recovery steps have
-#'   a numeric `total`.
+#'   Every year must have the same grades in the same order. To open a grade
+#'   later, include it in every matrix and set its row to zero until it opens.
+#' @param swing_years The number of swing years, as a whole number. Use `0` for
+#'   none. Swing years come first in the projection.
+#' @param recovery Total school enrollment for each recovery year, in order.
+#'   Recovery years come right after the swing years. Supply totals, not
+#'   multipliers. Values can't be missing, negative, or infinite. Use `numeric(0)`
+#'   for no recovery years.
+#' @param entry Enrollment for the entry grade in every projected year, including
+#'   swing and recovery years. This is required. Supply a numeric vector with one
+#'   value for each year, or a data frame with an `enrollment` or `value` column.
+#'   Values can't be missing, negative, or infinite. In swing and recovery years,
+#'   the entry grade is scaled with the other grades, so the results will usually
+#'   differ from the values you supply.
+#' @param grade_order Optional. The grades from lowest to highest, as a character
+#'   vector. If you leave it out, the order comes from each ratios table or
+#'   matrix.
+#'
+#' @return A list with one step for each projected year. The Schedules section of
+#'   [project_enrollment()] explains what a step contains.
+#' @seealso [project_enrollment()]
 #' @export
 #'
 #' @examples

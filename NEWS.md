@@ -1,5 +1,13 @@
 # enrollcast (development version)
 
+* The vignette, help pages, and README are rewritten in plainer language.
+* The vignette explains what a projection can and can't tell you, and how to
+  check one against past enrollment.
+* `progression_ratios()` help explains how to choose a `method`, what `n_years`
+  counts, and how to order `weights`.
+* The package help page lists the steps in a projection, and the website groups
+  the help pages by task.
+
 # enrollcast 0.2.0
 
 * `swing_schedule()` now moves classes up and adds a new entry class every

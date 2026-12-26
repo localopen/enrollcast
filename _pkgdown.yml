@@ -3,6 +3,20 @@ template:
   bootstrap: 5
   bootswatch: pulse
   assets: assets/
+reference:
+- title: Package overview
+  contents:
+  - enrollcast-package
+- title: Project enrollment
+  desc: Estimate ratios, view the matrix, and project enrollment.
+  contents:
+  - progression_ratios
+  - progression_matrix
+  - project_enrollment
+- title: Special scenarios
+  desc: Temporary school moves and recovery.
+  contents:
+  - swing_schedule
 news:
   releases:
   - text: "enrollcast 0.1.0"

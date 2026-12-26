@@ -17,13 +17,15 @@ badge](https://localopen.r-universe.dev/badges/:name)](https://localopen.r-unive
 coverage](https://codecov.io/gh/localopen/enrollcast/graph/badge.svg)](https://app.codecov.io/gh/localopen/enrollcast)
 <!-- badges: end -->
 
-`enrollcast` projects school enrollment with the cohort survival / grade
-progression ratio method, implemented as a matrix projection. It works
-on one grade-by-year enrollment series at a time, so you can use it at
-any level (school, district, local education agency, or city) and with
-any number of grades.
+`enrollcast` projects school enrollment using the grade progression
+ratio method (also called cohort survival). You can project a school, a
+district, a local education agency, or a whole city, with any number of
+grades.
 
-**Awesome hex logo provided by Adam Higerd.**
+A progression ratio compares enrollment in a grade with enrollment in
+the previous grade one year earlier. A kindergarten-to-grade-1 ratio of
+0.925 means 92.5 first-graders next year for every 100 kindergartners
+this year. A ratio above 1 means the group grew as it moved up a grade.
 
 ## Installation
 
@@ -43,7 +45,7 @@ pak::pak("localopen/enrollcast")
 ``` r
 library(enrollcast)
 
-# Historical grade-level enrollment (long format).
+# Past enrollment, with one row for each grade in each year.
 history <- data.frame(
   year = rep(2021:2023, each = 3),
   grade = factor(rep(c("K", "1", "2"), 3), levels = c("K", "1", "2")),
@@ -57,7 +59,7 @@ ratios
 #> 1          K        1 0.9250000
 #> 2          1        2 0.9678363
 
-# 2. Project forward. The entry grade (K) is supplied exogenously.
+# 2. Project enrollment. You supply enrollment for the entry grade (K).
 base <- history[history$year == 2023, c("grade", "enrollment")]
 projection <- project_enrollment(
   base = base,
@@ -79,7 +81,12 @@ projection
 #> 9 2026     2  111.90607
 ```
 
-Inspect the underlying projection matrix at any time:
+Projected enrollment isn’t rounded and doesn’t include a margin of
+error. Read [“What a projection can and can’t tell
+you”](https://localopen.github.io/enrollcast/dev/articles/enrollcast.html#what-a-projection-can-and-cant-tell-you)
+before using a projection in a budget.
+
+To see how the ratios are used, view them as a matrix:
 
 ``` r
 progression_matrix(ratios)
@@ -89,10 +96,10 @@ progression_matrix(ratios)
 #> 2 0.000 0.9678363 0
 ```
 
-### Multiple aggregation units
+### More than one school
 
-`enrollcast` projects one series per call. To project several schools or
-local education agencies, split the data and map over the pieces:
+`project_enrollment()` projects one school, district, or other group at
+a time. To project several, split the data and project each part:
 
 ``` r
 # fmt: skip
@@ -125,3 +132,13 @@ projections$North
 #> 8 2026     1   92.50000
 #> 9 2026     2   89.52485
 ```
+
+## Learn more
+
+- `vignette("enrollcast")` explains each step and shows how to check a
+  projection against past enrollment.
+- `swing_schedule()` models enrollment when a school moves to temporary
+  space and then recovers. The vignette has an example, and
+  `?swing_schedule` explains the arguments.
+
+**Acknowledgments:** Hex logo by Adam Higerd.

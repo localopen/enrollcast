@@ -7,8 +7,8 @@ and map when projecting multiple schools or sectors.
 ## Setup and verification
 
 - This machine needs
-  `export RSTUDIO_PANDOC=/Applications/quarto/bin/tools/aarch64` before devtools
-  commands that load the vignette.
+  `export RSTUDIO_PANDOC=/Applications/Positron.app/Contents/Resources/app/quarto/bin/tools/aarch64`
+  before devtools commands that load the vignette.
 - Format with `air format .`.
 - CI (`R-CMD-check.yaml`, `test-coverage.yaml`, `pkgdown.yaml`) is
   path-filtered and slow. Verify locally first: Windows and `oldrel-1` are where
@@ -63,6 +63,10 @@ and map when projecting multiple schools or sectors.
   therefore deletes `AGENTS.md` and `CLAUDE.md` from the checkout before
   building, which keeps them out of the pages, the sitemap, and `search.json`.
   A new root-level `*.md` will be published unless it is added to that step.
+- When releasing 0.2.1, change the README's "What a projection can and can't
+  tell you" link from `/dev/articles/` to `/articles/` in `README.Rmd`, rebuild
+  `README.md`, and delete this note. The released site has no such section until
+  then.
 
 ## Contributor checklist
 

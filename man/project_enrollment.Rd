@@ -2,7 +2,7 @@
 % Please edit documentation in R/project-enrollment.R
 \name{project_enrollment}
 \alias{project_enrollment}
-\title{Project enrollment forward}
+\title{Project future enrollment}
 \usage{
 project_enrollment(
   base,
@@ -14,73 +14,86 @@ project_enrollment(
 )
 }
 \arguments{
-\item{base}{Most recent observed enrollment: either a data frame with
-columns \code{grade} and \code{enrollment} (optionally \code{year}), or a named numeric
-vector. Grade values or vector names must be present and unique. Enrollment
-must be finite, non-missing, and non-negative.}
+\item{base}{Enrollment in the base year, which is the year the projection
+starts from. This is usually the latest year you have data for. Supply a data
+frame with columns \code{grade} and \code{enrollment} (and \code{year}, if you like), or a
+numeric vector named by grade. Include each grade once. Enrollment can't be
+missing, negative, or infinite.}
 
-\item{ratios}{A data frame or data-frame subclass with columns \code{grade_from},
-\code{grade_to}, and \code{ratio}, as returned by \code{\link[=progression_ratios]{progression_ratios()}}.
-\code{grade_from} and \code{grade_to} must not be missing. \code{ratio} must be numeric,
-non-negative, and finite. An infinite ratio (from a feeder grade with zero
-enrollment) is an error. \code{NA}/\code{NaN} ratios, for example from sparse
-history, stay in the matrix with a warning.}
+\item{ratios}{The progression ratios, usually from \code{\link[=progression_ratios]{progression_ratios()}}.
+To supply your own, use a data frame (tibbles also work) with columns
+\code{grade_from}, \code{grade_to}, and \code{ratio}. The rows must link every grade to the
+next one up, with no gaps, repeats, or missing grade names. Ratios can't be
+negative or infinite. A ratio is infinite if the lower grade had no
+students. Missing ratios (\code{NA} or \code{NaN}) are kept, with a warning.}
 
-\item{horizon}{Number of years to project (a positive integer).}
+\item{horizon}{The number of years to project, as a whole number of 1 or more.}
 
-\item{entry}{Exogenous entry-grade enrollment for each projected year: a
-numeric vector of length \code{horizon}, or a data frame with an \code{enrollment}
-or \code{value} column. Values must be finite, non-missing, and non-negative. If
-\code{NULL}, the entry grade stays at its base value, with a warning.}
+\item{entry}{Enrollment for the entry grade in each projected year. Supply a
+numeric vector with one value for each year, or a data frame with an
+\code{enrollment} or \code{value} column. Values can't be missing, negative, or
+infinite. If \code{NULL}, the base-year value is used for every year, with a
+warning.}
 
-\item{schedule}{Optional prebuilt projection schedule: a list of per-year
-steps, such as one produced by \code{\link[=swing_schedule]{swing_schedule()}}. See the Schedules
-section for what a step contains. When supplied, \code{ratios} and \code{entry} must
-be \code{NULL}, and \code{horizon} defaults to the number of steps.}
+\item{schedule}{Optional. A list with one step for each projected year, such as
+one from \code{\link[=swing_schedule]{swing_schedule()}}. If you supply it, leave out \code{ratios} and
+\code{entry}. You can also leave out \code{horizon}, which must match the number of
+steps. See the Schedules section.}
 
-\item{start_year}{Optional integer label for the base year; output years
-start at \code{start_year + 1}. It and every resulting year must fit in R's
-integer range. If \code{NULL}, the year comes from \code{base$year} when present;
-that column must hold a single integer value in the same range. Without a
-year column, output years are \code{1} to \code{horizon}.}
+\item{start_year}{Optional. The base year, used to label the results. For
+example, \code{start_year = 2023} labels the projected years 2024, 2025, and so
+on. It must be a whole number. If \code{NULL}, the year comes from the \code{year}
+column of \code{base}, which must contain only one year. If there isn't a \code{year}
+column, projected years are numbered 1, 2, 3, and so on.}
 }
 \value{
-A long data frame with columns \code{year}, \code{grade}, and \code{enrollment},
-covering the projected years only.
+A data frame with columns \code{year}, \code{grade}, and \code{enrollment}, with one
+row for each grade in each projected year. The base year isn't included.
+Enrollment isn't rounded, so it can include fractions of a student. Round
+only the numbers you present. The results don't include a margin of error.
+See \code{vignette("enrollcast")} for what a projection can and can't tell you.
 }
 \description{
-Projects grade-level enrollment forward any number of years with the grade
-progression ratio method. It builds a projection matrix from \code{ratios} and
-advances enrollment one year at a time (one matrix-vector product per year),
-replacing the entry grade each year with the value you supply. \code{ratios} is
-optional when you supply a \code{schedule}.
+Projects enrollment in each grade for any number of years. Each year, the
+enrollment in a grade is multiplied by a progression ratio to give the
+enrollment in the next grade up a year later. You supply enrollment for the
+entry grade, which is the lowest grade.
+}
+\details{
+Most projections need \code{base}, \code{ratios}, \code{horizon}, and \code{entry}. To use
+different ratios in different years, or to make grades add up to a set total,
+supply a \code{schedule} instead of \code{ratios} and \code{entry}.
 }
 \section{Schedules}{
 
-Each step is \verb{list(matrix = <square projection matrix>, entry = <NULL or a single number>)}, with an optional \code{total}. Each matrix must be numeric and
-square, and its non-missing coefficients must be finite and non-negative. Row
-and column names must be unique and identical, in the same order, and every
-step must use the same names. A step's \code{entry} must be \code{NULL} or one finite,
-non-negative number.
+A schedule is a list with one step for each projected year. Use
+\code{\link[=swing_schedule]{swing_schedule()}} to create one, or build it yourself. Each step is a list
+with these parts:
+\itemize{
+\item \code{matrix}: a projection matrix, such as one from \code{\link[=progression_matrix]{progression_matrix()}}. It
+must be square and numeric, with no negative or infinite values. Its row
+names and column names must be the same grades in the same order. Every step
+must use the same grades and order.
+\item \code{entry}: enrollment for the entry grade that year, as a single number that
+isn't negative. Use \code{NULL} to keep the value the matrix gives.
+\item \code{total} (optional): the total enrollment for that year. Use a single number
+that isn't negative, or \code{"base"} for the total of the \code{base} enrollment.
+}
 
-A step's \code{total} rescales that year's grades, entry grade included, after the
-entry value is applied. It is either one finite, non-negative school total or
-\code{"base"}, the sum of the base grades. The rescaled grades are recorded and
-carried into the next step. Steps without a \code{total} aren't rescaled, so the
-projection continues from the last rescaled grades with the supplied \code{entry}
-values.
+If a step has a \code{total}, all grades, including the entry grade, are scaled by
+the same percentage to add up to it. The next year starts from the scaled
+grades. If a step has no \code{total}, its grades aren't scaled.
 
-Rescaling needs a finite, positive projected total. A missing or infinite
-projected total is an error, and so is a positive target on a zero
-projection. If both the projection and the target are zero, the grades are
-left as they are. A zero target empties that year, so a later target has only
-the entry classes that arrive afterwards to rescale.
+\strong{Totals of zero.} If \code{total} is zero, every grade is zero that year. Later
+years then have only the students who join through the entry grade. You get an
+error if \code{total} is more than zero but the projected enrollment is zero,
+because there is nothing to scale.
 
-\code{NA}/\code{NaN} coefficients are kept, with a warning. A missing coefficient can
-make its grade missing in the output. If that grade is still missing after
-the entry value is applied, the next matrix multiplication makes every grade
-missing, because zero times a missing value is still missing. A non-\code{NULL}
-entry value then restores only the entry grade.
+\strong{Missing values.} Missing values (\code{NA} or \code{NaN}) in a matrix are kept, with a
+warning. The grade in that row then has a missing result, unless it is the
+entry grade and you supply its enrollment. If any grade is missing one year,
+every grade is missing in later years, except an entry grade you supply. You
+get an error if a step has a \code{total} and any grade is missing that year.
 }
 
 \examples{
@@ -96,3 +109,9 @@ project_enrollment(base, ratios,
   start_year = 2023
 )
 }
+\seealso{
+Other projection workflow:
+\code{\link[=progression_matrix]{progression_matrix()}},
+\code{\link[=progression_ratios]{progression_ratios()}}
+}
+\concept{projection workflow}
