@@ -211,6 +211,54 @@ test_that("swing_schedule rejects an over-long swing+recovery", {
     ),
     class = "enrollcast_error_swing_too_long"
   )
+  expect_enrollcast_error(
+    swing_schedule(
+      fixture_ratios(),
+      horizon = 1,
+      swing_years = 1,
+      recovery = c(350, 360)
+    ),
+    class = "enrollcast_error_swing_too_long"
+  )
+  expect_enrollcast_error(
+    swing_schedule(
+      fixture_ratios(),
+      horizon = 1,
+      swing_years = 0,
+      recovery = c(350, 360)
+    ),
+    class = "enrollcast_error_swing_too_long"
+  )
+  expect_enrollcast_error(
+    swing_schedule(
+      fixture_ratios(),
+      horizon = 1,
+      swing_years = 2,
+      recovery = numeric()
+    ),
+    class = "enrollcast_error_swing_too_long"
+  )
+  # Values at or beyond the integer limit must not overflow or lose the class.
+  expect_enrollcast_error(
+    swing_schedule(
+      fixture_ratios(),
+      horizon = 3,
+      swing_years = 5e9,
+      recovery = 350,
+      entry = c(130, 140, 150)
+    ),
+    class = "enrollcast_error_swing_too_long"
+  )
+  expect_enrollcast_error(
+    swing_schedule(
+      fixture_ratios(),
+      horizon = 3,
+      swing_years = .Machine$integer.max,
+      recovery = 350,
+      entry = c(130, 140, 150)
+    ),
+    class = "enrollcast_error_swing_too_long"
+  )
 })
 
 test_that("entry is required even without post-recovery years", {
@@ -378,6 +426,28 @@ test_that("per-year matrices must share grade names and order", {
       recovery = 350,
       entry = c(130, 140),
       grade_order = c("K", "1", "2")
+    ),
+    class = "enrollcast_error_schedule_inconsistent"
+  )
+  expect_enrollcast_error(
+    swing_schedule(
+      list(m, reordered),
+      horizon = 2,
+      swing_years = 0,
+      recovery = 350,
+      entry = c(130, 140),
+      grade_order = c("PK", "K")
+    ),
+    class = "enrollcast_error_schedule_inconsistent"
+  )
+  expect_enrollcast_error(
+    swing_schedule(
+      m,
+      horizon = 2,
+      swing_years = 0,
+      recovery = 350,
+      entry = c(130, 140),
+      grade_order = character()
     ),
     class = "enrollcast_error_schedule_inconsistent"
   )

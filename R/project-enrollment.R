@@ -1,13 +1,18 @@
 # Validate horizon and return it as an integer.
 check_horizon <- function(horizon, call = rlang::caller_env()) {
   if (!is_count(horizon) || horizon > .Machine$integer.max) {
+    detail <- if (rlang::is_bare_atomic(horizon, n = 1)) {
+      "You supplied {.val {horizon}}."
+    } else {
+      paste0(
+        "You supplied {.obj_type_friendly {horizon}} ",
+        "of length {length(horizon)}."
+      )
+    }
     ec_abort(
       c(
         "{.arg horizon} must be a single positive integer.",
-        "x" = paste0(
-          "You supplied {.obj_type_friendly {horizon}} ",
-          "of length {length(horizon)}."
-        )
+        "x" = detail
       ),
       class = "enrollcast_error_horizon",
       call = call

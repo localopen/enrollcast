@@ -82,9 +82,9 @@ test_that("column selectors are distinct non-missing character scalars", {
       class = "enrollcast_error_column_selector"
     )
   }
-  expect_snapshot(
+  expect_enrollcast_error(
     progression_ratios(fx, year = "year", grade = "year"),
-    error = TRUE
+    class = "enrollcast_error_column_selector"
   )
 })
 

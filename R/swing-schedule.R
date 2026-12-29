@@ -33,14 +33,20 @@ check_swing <- function(
       call = call
     )
   }
-  if (swing_years + n_recovery > horizon) {
+  # Add as doubles so a large integer `swing_years` cannot overflow to NA.
+  total_years <- as.numeric(swing_years) + n_recovery
+  if (total_years > horizon) {
     ec_abort(
       c(
         paste0(
-          "{.arg swing_years} plus recovery ",
-          "length must not exceed {.arg horizon}."
+          "Swing years and recovery years together ",
+          "must not exceed {.arg horizon}."
         ),
-        "x" = "{swing_years} + {n_recovery} > {horizon}."
+        "x" = paste0(
+          "{.arg swing_years} is {swing_years} and {.arg recovery} has ",
+          "length {n_recovery}, a total of {total_years} years, ",
+          "but {.arg horizon} is {horizon}."
+        )
       ),
       class = "enrollcast_error_swing_too_long",
       call = call
@@ -68,8 +74,17 @@ swing_matrix <- function(ratios, grade_order, call = rlang::caller_env()) {
     grade_order <- as.character(grade_order)
     check_grade_order_arg(grade_order, call = call)
     if (!identical(matrix_grade_order, grade_order)) {
+      grade_order_detail <- if (length(grade_order) == 0) {
+        "{.arg grade_order} has no grades."
+      } else {
+        "{.arg grade_order}: {.val {grade_order}}."
+      }
       ec_abort(
-        "Projection matrix dimnames must match {.arg grade_order} in order.",
+        c(
+          "Projection matrix grade names must match {.arg grade_order} in order.",
+          "i" = "Matrix grades: {.val {matrix_grade_order}}.",
+          "x" = grade_order_detail
+        ),
         class = "enrollcast_error_schedule_inconsistent",
         call = call
       )

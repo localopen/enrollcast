@@ -93,13 +93,41 @@ test_that("horizon must be a positive integer", {
     project_enrollment(proj_base(), proj_ratios(), horizon = 1.5, entry = 1),
     class = "enrollcast_error_horizon"
   )
-  expect_error(
+  expect_enrollcast_error(
     project_enrollment(
       proj_base(),
       proj_ratios(),
       horizon = .Machine$integer.max + 1,
       entry = 1
     ),
+    class = "enrollcast_error_horizon"
+  )
+  expect_enrollcast_error(
+    project_enrollment(proj_base(), proj_ratios(), horizon = NA_real_),
+    class = "enrollcast_error_horizon"
+  )
+  expect_enrollcast_error(
+    project_enrollment(proj_base(), proj_ratios(), horizon = Inf),
+    class = "enrollcast_error_horizon"
+  )
+  expect_enrollcast_error(
+    project_enrollment(proj_base(), proj_ratios(), horizon = "1"),
+    class = "enrollcast_error_horizon"
+  )
+  expect_enrollcast_error(
+    project_enrollment(proj_base(), proj_ratios(), horizon = c(1, 2)),
+    class = "enrollcast_error_horizon"
+  )
+  expect_enrollcast_error(
+    project_enrollment(proj_base(), proj_ratios(), horizon = NULL),
+    class = "enrollcast_error_horizon"
+  )
+  expect_enrollcast_error(
+    project_enrollment(proj_base(), proj_ratios(), horizon = matrix(0)),
+    class = "enrollcast_error_horizon"
+  )
+  expect_error(
+    project_enrollment(proj_base(), proj_ratios(), horizon = NaN),
     class = "enrollcast_error_horizon"
   )
 })
