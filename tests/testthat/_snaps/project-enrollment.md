@@ -23,7 +23,7 @@
     Condition
       Error in `project_enrollment()`:
       ! `horizon` must be a single positive integer.
-      x You supplied a number of length 1.
+      x You supplied 0.
 
 ---
 
@@ -32,7 +32,71 @@
     Condition
       Error in `project_enrollment()`:
       ! `horizon` must be a single positive integer.
-      x You supplied a number of length 1.
+      x You supplied 1.5.
+
+---
+
+    Code
+      project_enrollment(proj_base(), proj_ratios(), horizon = .Machine$integer.max +
+        1, entry = 1)
+    Condition
+      Error in `project_enrollment()`:
+      ! `horizon` must be a single positive integer.
+      x You supplied 2147483648.
+
+---
+
+    Code
+      project_enrollment(proj_base(), proj_ratios(), horizon = NA_real_)
+    Condition
+      Error in `project_enrollment()`:
+      ! `horizon` must be a single positive integer.
+      x You supplied NA.
+
+---
+
+    Code
+      project_enrollment(proj_base(), proj_ratios(), horizon = Inf)
+    Condition
+      Error in `project_enrollment()`:
+      ! `horizon` must be a single positive integer.
+      x You supplied Inf.
+
+---
+
+    Code
+      project_enrollment(proj_base(), proj_ratios(), horizon = "1")
+    Condition
+      Error in `project_enrollment()`:
+      ! `horizon` must be a single positive integer.
+      x You supplied "1".
+
+---
+
+    Code
+      project_enrollment(proj_base(), proj_ratios(), horizon = c(1, 2))
+    Condition
+      Error in `project_enrollment()`:
+      ! `horizon` must be a single positive integer.
+      x You supplied a double vector of length 2.
+
+---
+
+    Code
+      project_enrollment(proj_base(), proj_ratios(), horizon = NULL)
+    Condition
+      Error in `project_enrollment()`:
+      ! `horizon` must be a single positive integer.
+      x You supplied NULL of length 0.
+
+---
+
+    Code
+      project_enrollment(proj_base(), proj_ratios(), horizon = matrix(0))
+    Condition
+      Error in `project_enrollment()`:
+      ! `horizon` must be a single positive integer.
+      x You supplied 0.
 
 # base enrollment cannot contain NA
 

@@ -5,8 +5,57 @@
       entry = c(130, 140))
     Condition
       Error in `swing_schedule()`:
-      ! `swing_years` plus recovery length must not exceed `horizon`.
-      x 2 + 1 > 2.
+      ! Swing years and recovery years together must not exceed `horizon`.
+      x `swing_years` is 2 and `recovery` has length 1, a total of 3 years, but `horizon` is 2.
+
+---
+
+    Code
+      swing_schedule(fixture_ratios(), horizon = 1, swing_years = 1, recovery = c(350,
+        360))
+    Condition
+      Error in `swing_schedule()`:
+      ! Swing years and recovery years together must not exceed `horizon`.
+      x `swing_years` is 1 and `recovery` has length 2, a total of 3 years, but `horizon` is 1.
+
+---
+
+    Code
+      swing_schedule(fixture_ratios(), horizon = 1, swing_years = 0, recovery = c(350,
+        360))
+    Condition
+      Error in `swing_schedule()`:
+      ! Swing years and recovery years together must not exceed `horizon`.
+      x `swing_years` is 0 and `recovery` has length 2, a total of 2 years, but `horizon` is 1.
+
+---
+
+    Code
+      swing_schedule(fixture_ratios(), horizon = 1, swing_years = 2, recovery = numeric())
+    Condition
+      Error in `swing_schedule()`:
+      ! Swing years and recovery years together must not exceed `horizon`.
+      x `swing_years` is 2 and `recovery` has length 0, a total of 2 years, but `horizon` is 1.
+
+---
+
+    Code
+      swing_schedule(fixture_ratios(), horizon = 3, swing_years = 5e+09, recovery = 350,
+      entry = c(130, 140, 150))
+    Condition
+      Error in `swing_schedule()`:
+      ! Swing years and recovery years together must not exceed `horizon`.
+      x `swing_years` is 5e+09 and `recovery` has length 1, a total of 5000000001 years, but `horizon` is 3.
+
+---
+
+    Code
+      swing_schedule(fixture_ratios(), horizon = 3, swing_years = .Machine$
+      integer.max, recovery = 350, entry = c(130, 140, 150))
+    Condition
+      Error in `swing_schedule()`:
+      ! Swing years and recovery years together must not exceed `horizon`.
+      x `swing_years` is 2147483647 and `recovery` has length 1, a total of 2147483648 years, but `horizon` is 3.
 
 # entry is required even without post-recovery years
 
@@ -80,7 +129,31 @@
         130, 140), grade_order = c("K", "1", "2"))
     Condition
       Error in `swing_schedule()`:
-      ! Projection matrix dimnames must match `grade_order` in order.
+      ! Projection matrix grade names must match `grade_order` in order.
+      i Matrix grades: "2", "1", and "K".
+      x `grade_order`: "K", "1", and "2".
+
+---
+
+    Code
+      swing_schedule(list(m, reordered), horizon = 2, swing_years = 0, recovery = 350,
+      entry = c(130, 140), grade_order = c("PK", "K"))
+    Condition
+      Error in `swing_schedule()`:
+      ! Projection matrix grade names must match `grade_order` in order.
+      i Matrix grades: "K", "1", and "2".
+      x `grade_order`: "PK" and "K".
+
+---
+
+    Code
+      swing_schedule(m, horizon = 2, swing_years = 0, recovery = 350, entry = c(130,
+        140), grade_order = character())
+    Condition
+      Error in `swing_schedule()`:
+      ! Projection matrix grade names must match `grade_order` in order.
+      i Matrix grades: "K", "1", and "2".
+      x `grade_order` has no grades.
 
 ---
 

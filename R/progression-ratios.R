@@ -9,15 +9,9 @@ check_enrollment_selectors <- function(
   valid_selectors <- vapply(selectors, rlang::is_string, logical(1))
   if (!all(valid_selectors) || anyDuplicated(unlist(selectors))) {
     ec_abort(
-      c(
-        paste0(
-          "{.arg year}, {.arg grade}, and {.arg enrollment} ",
-          "must be distinct non-missing character scalars."
-        ),
-        "x" = paste0(
-          "Each argument must select exactly ",
-          "one different column in {.arg data}."
-        )
+      paste0(
+        "{.arg year}, {.arg grade}, and {.arg enrollment} ",
+        "must each be a single string naming a different column of {.arg data}."
       ),
       class = "enrollcast_error_column_selector",
       call = call

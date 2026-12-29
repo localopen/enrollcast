@@ -13,8 +13,7 @@
       progression_ratios(fx, year = "year", grade = "year")
     Condition
       Error in `progression_ratios()`:
-      ! `year`, `grade`, and `enrollment` must be distinct non-missing character scalars.
-      x Each argument must select exactly one different column in `data`.
+      ! `year`, `grade`, and `enrollment` must each be a single string naming a different column of `data`.
 
 # non-numeric enrollment is rejected
 

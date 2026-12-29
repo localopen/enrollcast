@@ -7,6 +7,8 @@
   counts, and how to order `weights`.
 * The package help page lists the steps in a projection, and the website groups
   the help pages by task.
+* Error messages for projection horizons, swing and recovery lengths, matrix
+  grade order, and column selectors are clearer.
 
 # enrollcast 0.2.0
 
