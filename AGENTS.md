@@ -104,8 +104,10 @@ and map when projecting multiple schools or sectors.
   retain `expect_equal()` for floating-point ratios and enrollments.
 - Assert missing projection results by missingness, not by `NA` versus `NaN`
   payload identity; that distinction is not portable across the CI matrix.
-- `Depends: R (>= 4.0)` and the `oldrel-1` CI leg rule out the native pipe `|>`
-  and `\(x)` lambdas (both R 4.1+).
+- `Depends: R (>= 4.0)` rules out the native pipe `|>` and `\(x)` lambdas (both
+  R 4.1+). The `minimum-versions` CI job checks this on R 4.0. It also uses the
+  minimum `cli`, `rlang`, and `testthat` versions from `DESCRIPTION`, so update
+  its snapshot date and version check when a minimum changes.
 - Reuse the shared fixtures and the `expect_enrollcast_error()` /
   `expect_enrollcast_warning()` helpers (snapshot + class in one call) in
   `tests/testthat/helper-enrollcast.R` instead of re-rolling snapshot/class

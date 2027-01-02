@@ -79,3 +79,57 @@ jobs:
         with:
           upload-snapshots: true
           build_args: 'c("--no-manual","--compact-vignettes=gs+qpdf")'
+
+  # Checks the oldest versions that DESCRIPTION allows. Current testthat needs
+  # newer R, cli and rlang, so every package comes from CRAN as it was on a day
+  # when the minimum versions of cli, rlang and testthat were the latest.
+  minimum-versions:
+    runs-on: blacksmith-2vcpu-ubuntu-2404
+
+    name: minimum versions (R 4.0)
+
+    env:
+      CRAN_SNAPSHOT: https://packagemanager.posit.co/cran/__linux__/noble/2023-10-25
+      NOT_CRAN: true
+      R_KEEP_PKG_SOURCE: yes
+
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: r-lib/actions/setup-pandoc@v2
+
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          r-version: "4.0"
+
+      - name: Install packages from the snapshot
+        run: |
+          install.packages(
+            c("cli", "rlang", "hedgehog", "knitr", "rmarkdown", "testthat"),
+            repos = Sys.getenv("CRAN_SNAPSHOT"),
+            Ncpus = 2
+          )
+        shell: Rscript {0}
+
+      - name: Confirm the versions
+        run: |
+          print(getRversion())
+          packages <- c("cli", "rlang", "testthat")
+          installed <- vapply(
+            packages,
+            function(package) as.character(packageVersion(package)),
+            character(1)
+          )
+          print(installed)
+          stopifnot(
+            getRversion() < "4.1",
+            identical(unname(installed), c("3.6.1", "1.1.1", "3.2.0"))
+          )
+        shell: Rscript {0}
+
+      - name: Check the package
+        run: |
+          R CMD build .
+          R CMD check --no-manual enrollcast_*.tar.gz
+          # R CMD check only fails on errors, so catch warnings here.
+          if grep -q "WARNING" enrollcast.Rcheck/00check.log; then exit 1; fi

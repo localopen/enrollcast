@@ -16,8 +16,8 @@ BugReports: https://github.com/localopen/enrollcast/issues
 Depends:
     R (>= 4.0)
 Imports:
-    cli (>= 3.4.0),
-    rlang (>= 1.0.0),
+    cli (>= 3.6.1),
+    rlang (>= 1.1.1),
     stats
 Suggests:
     hedgehog,
