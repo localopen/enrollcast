@@ -54,6 +54,37 @@ check_swing <- function(
   }
 }
 
+# `recovery` took multipliers in 0.1.0, and left unconverted they shrink the
+# school to a handful of students. Real totals this small are rare but valid, so
+# warn instead of rejecting them. Zero is a valid target, so any zero turns the
+# warning off.
+warn_recovery_scale <- function(recovery) {
+  if (length(recovery) > 0 && all(recovery > 0 & recovery < 5)) {
+    ec_warn(
+      c(
+        "{.arg recovery} may contain multipliers instead of yearly school totals.",
+        "!" = paste0(
+          "Every value is below 5: ",
+          "{.val {cli::cli_vec(recovery, list('vec-trunc' = 5))}}."
+        ),
+        "i" = paste0(
+          "To convert year-over-year multipliers to totals, use ",
+          "{.code sum(base) * cumprod(multipliers)}, where {.arg base} is the ",
+          "enrollment you pass to {.fn project_enrollment}. Count only the ",
+          "grades in {.arg ratios}."
+        ),
+        "i" = paste0(
+          "If {.arg base} is a data frame, use {.code sum(base$enrollment)} ",
+          "instead of {.code sum(base)}."
+        ),
+        "i" = "If these are the totals you expect, ignore this warning."
+      ),
+      class = "enrollcast_warning_recovery_scale"
+    )
+  }
+  invisible(recovery)
+}
+
 # Convert one ratios table or a supplied projection matrix to a named matrix.
 swing_matrix <- function(ratios, grade_order, call = rlang::caller_env()) {
   if (!is.matrix(ratios)) {
@@ -213,6 +244,8 @@ swing_schedule <- function(
     )
   }
   entry_by_year <- as_entry_vector(entry, horizon)
+  # Last, so that a call that fails reports only its error.
+  warn_recovery_scale(recovery)
   target_totals <- c(rep(list("base"), swing_years), as.list(recovery))
   lapply(seq_len(horizon), function(year_index) {
     step <- list(

@@ -382,6 +382,133 @@ test_that("recovery totals must be finite non-missing and non-negative", {
   }
 })
 
+test_that("multiplier-like recovery values warn and keep the schedule", {
+  expect_enrollcast_warning(
+    swing_schedule(
+      fixture_ratios(),
+      horizon = 3,
+      swing_years = 1,
+      recovery = c(1.05, 1.05),
+      entry = rep(90, 3)
+    )[[3]]$total,
+    class = "enrollcast_warning_recovery_scale"
+  )
+  # A long vector is shortened in the message.
+  expect_enrollcast_warning(
+    swing_schedule(
+      fixture_ratios(),
+      horizon = 12,
+      swing_years = 0,
+      recovery = 1 + (1:12) / 100,
+      entry = rep(90, 12)
+    )[[12]]$total,
+    class = "enrollcast_warning_recovery_scale"
+  )
+
+  m <- progression_matrix(fixture_ratios())
+  s <- suppressWarnings(swing_schedule(
+    m,
+    horizon = 4,
+    swing_years = 1,
+    recovery = c(1.05, 1.1),
+    entry = c(85, 90, 95, 100)
+  ))
+  expect_identical(
+    s,
+    list(
+      list(matrix = m, entry = 85, total = "base"),
+      list(matrix = m, entry = 90, total = 1.05),
+      list(matrix = m, entry = 95, total = 1.1),
+      list(matrix = m, entry = 100)
+    )
+  )
+})
+
+test_that("the recovery warning fires only when every value is in (0, 5)", {
+  schedule_with <- function(recovery) {
+    swing_schedule(
+      fixture_ratios(),
+      horizon = 3,
+      swing_years = 0,
+      recovery = recovery,
+      entry = rep(90, 3)
+    )
+  }
+  for (recovery in list(0.5, 3L, 4.999, c(1.05, 4.999))) {
+    expect_warning(
+      schedule_with(recovery),
+      class = "enrollcast_warning_recovery_scale"
+    )
+  }
+  for (recovery in list(
+    numeric(0),
+    c(0, 0),
+    c(0, 1.05),
+    5,
+    c(1.05, 5),
+    c(1.05, 1.05, 250),
+    c(225, 245, 260)
+  )) {
+    expect_no_warning(schedule_with(recovery))
+  }
+})
+
+test_that("the recovery warning's conversion gives the intended totals", {
+  base <- c(K = 80, `1` = 66, `2` = 60)
+  multipliers <- c(1.09, 1.09, 1.06)
+  expect_no_warning(
+    s <- swing_schedule(
+      fixture_ratios(),
+      horizon = 5,
+      swing_years = 2,
+      recovery = sum(base) * cumprod(multipliers),
+      entry = rep(90, 5)
+    )
+  )
+  p <- project_enrollment(base, schedule = s)
+  totals <- as.numeric(tapply(p$enrollment, p$year, sum))
+  # Each recovery year grows from the year before by its multiplier.
+  expect_equal(totals[3:5] / totals[2:4], multipliers)
+
+  # A data frame with numeric grades, where sum(base) would add the labels, and
+  # a grade that isn't in `ratios`, which the projection drops.
+  ratios <- data.frame(grade_from = 1:2, grade_to = 2:3, ratio = c(0.92, 0.97))
+  base <- data.frame(grade = 1:3, enrollment = c(80, 66, 60))
+  s <- swing_schedule(
+    ratios,
+    horizon = 5,
+    swing_years = 2,
+    recovery = sum(base$enrollment) * cumprod(multipliers),
+    entry = rep(90, 5)
+  )
+  extra <- rbind(data.frame(grade = 0, enrollment = 40), base)
+  p <- suppressWarnings(project_enrollment(extra, schedule = s))
+  totals <- as.numeric(tapply(p$enrollment, p$year, sum))
+  expect_equal(totals[3:5] / totals[2:4], multipliers)
+})
+
+test_that("an entry error pre-empts the recovery warning", {
+  expect_no_warning(expect_error(
+    swing_schedule(
+      fixture_ratios(),
+      horizon = 3,
+      swing_years = 1,
+      recovery = c(1.05, 1.05)
+    ),
+    class = "enrollcast_error_entry_required"
+  ))
+  expect_no_warning(expect_error(
+    swing_schedule(
+      fixture_ratios(),
+      horizon = 4,
+      swing_years = 1,
+      recovery = c(1.05, 1.05),
+      entry = 90
+    ),
+    class = "enrollcast_error_entry_length"
+  ))
+})
+
 test_that("per-year ratios require one valid table or matrix per year", {
   expect_enrollcast_error(
     swing_schedule(

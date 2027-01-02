@@ -1,3 +1,13 @@
+# summarise_ratios geometric names grades without a grade order
+
+    Code
+      invisible(summarise_ratios(R, "geometric"))
+    Condition
+      Warning:
+      A ratio of 0 makes the geometric mean 0 for 1 grade pair.
+      ! Affected grade pair: "1".
+      i If you didn't expect 0, check `data` or try `method = "mean"` or `method = "median"`.
+
 # base_year rejects invalid years
 
     Code
@@ -117,6 +127,19 @@
     Condition
       Error:
       ! `entry` values must be numeric, finite, and non-missing.
+
+# summarise_ratios last works without column names or grade order
+
+    Code
+      summarise_ratios(R, "last")
+    Condition
+      Warning:
+      The latest ratio (transition 2) is missing or NaN for 1 grade pair, so `method = "last"` used an older ratio.
+      ! Used transition 1 for "1".
+      i If you don't want to use an older ratio, replace it in the result before projecting.
+      i Or set `n_years = 1` to get NA. A projection from `ratios` is then NA for the higher grade in that pair in the first year, and for every grade except the lowest after that.
+    Output
+      [1] 0.9
 
 # summarise_ratios weighted errors when weights are missing
 

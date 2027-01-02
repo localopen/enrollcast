@@ -33,9 +33,12 @@ it when enrollment patterns have been stable.
 \item \code{"median"}: The middle ratio. Use it when one or two unusual years
 shouldn't affect the result much.
 \item \code{"geometric"}: The geometric mean. Use it when unusually high ratios should
-count for less than they do in the average.
+count for less than they do in the average. If any ratio is 0 and none is
+infinite, the result is 0 and you get a warning.
 \item \code{"last"}: The most recent ratio available for each grade. Use it when the
-latest year reflects a lasting change, such as a new school boundary.
+latest year reflects a lasting change, such as a new school boundary. If
+the latest ratio is missing or \code{NaN}, the most recent older one is used,
+with a warning. If there is no older ratio, the result is \code{NA}.
 \item \code{"weighted"}: An average that uses your \code{weights}. Use it when some
 transitions, such as recent ones, should count for more than others.
 }}
@@ -76,6 +79,31 @@ from \code{data}, you get a warning and the transitions that need that year are
 skipped. All years in \code{data} are checked, so you may get this warning even if
 \code{n_years} leaves out the years around the gap. If \code{data} has no two years in a
 row, you get an error.
+}
+
+\section{Grades with no students}{
+
+If a grade had no students, the ratio for the next grade up a year later
+divides by zero. You get a warning that names the grades and years.
+
+If the next grade had no students either, the ratio is \code{NaN}. It is ignored,
+like a missing ratio. If a grade has no other ratios to use, its result is
+\code{NA}.
+
+If the next grade did have students, the ratio is \code{Inf}. It is not ignored,
+and its effect depends on \code{method}:
+\itemize{
+\item \code{"mean"}: The result is \code{Inf}.
+\item \code{"median"}: The result is \code{Inf} if at least half of the ratios that aren't
+ignored are \code{Inf}.
+\item \code{"geometric"}: The result is \code{Inf}, or \code{NaN} if another ratio is 0.
+\item \code{"last"}: The result is \code{Inf} if the most recent ratio available is \code{Inf}.
+\item \code{"weighted"}: The result is \code{Inf} if the \code{Inf} ratio has a weight above
+zero.
+}
+
+\code{\link[=progression_matrix]{progression_matrix()}} doesn't accept infinite ratios, so replace them before
+you project.
 }
 
 \examples{

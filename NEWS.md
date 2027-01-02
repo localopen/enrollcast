@@ -13,6 +13,20 @@
   synthetic data and plot observed and projected totals. A separate
   `swing-schedules` vignette covers temporary moves, recovery, and migration
   from 0.1.0.
+* `progression_ratios()` now warns when `method = "geometric"` gives 0 because a
+  transition has a ratio of 0. The warning names the grades affected. The result
+  is still 0.
+* `progression_ratios()` now warns when `method = "last"` uses an older ratio
+  because the latest one is missing or `NaN`. The warning names the grades
+  affected and the years used. The result is unchanged.
+* When a grade with no students makes a ratio infinite or `NaN`,
+  `progression_ratios()` now names the grades and years in its warning and
+  suggests what to do. Its help explains how each `method` treats these ratios.
+* Errors for `ratios` rows that don't form a single chain of grades now say how
+  to fix the rows. They used to suggest `grade_order`, which can't fix them.
+* `swing_schedule()` now warns when every `recovery` value is above 0 and below
+  5, because these may be multipliers left over from 0.1.0. The warning shows how
+  to convert them to yearly school totals. The schedule itself is unchanged.
 
 # enrollcast 0.2.0
 
