@@ -75,7 +75,7 @@ Ratios based on recovery years can be too high, because they include students
 coming back to the school. In that case, supply \code{ratios} as a list and use
 typical ratios for the years after recovery.
 
-To update code written for enrollcast 0.1.0, see \code{vignette("enrollcast")}.
+To update code written for enrollcast 0.1.0, see \code{vignette("swing-schedules")}.
 }
 \examples{
 ratios <- data.frame(
