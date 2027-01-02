@@ -23,7 +23,9 @@ To project enrollment:
 
 If a school is moving to temporary space, use
 [`swing_schedule()`](https://localopen.github.io/enrollcast/dev/reference/swing_schedule.md)
-to model enrollment during the move and afterwards.
+to model enrollment during the move and afterwards. See
+[`vignette("swing-schedules")`](https://localopen.github.io/enrollcast/dev/articles/swing-schedules.md)
+for examples.
 
 See
 [`vignette("enrollcast")`](https://localopen.github.io/enrollcast/dev/articles/enrollcast.md)

@@ -1,4 +1,4 @@
-# Projecting enrollment with enrollcast
+# Get started with enrollcast
 
 ``` r
 
@@ -84,11 +84,24 @@ progression_matrix(ratios)
 #> 2 0.000 0.9678363 0
 ```
 
+### Choosing a summary method
+
+| Method | Use when |
+|----|----|
+| `mean` (default) | History is stable and each transition should count equally. |
+| `median` | Unusual transitions should have less influence without dropping them. |
+| `geometric` | Ratios vary and unusually high values should pull less than with the arithmetic mean. |
+| `last` | The latest transition reflects a lasting change, such as a new boundary. |
+| `weighted` | Recent transitions should count more, but not exclusively. |
+
+Use `n_years` to limit the history. It counts transitions: `n_years = 3`
+needs four consecutive years. If fewer transitions exist, all are used.
+
 ## Step 2: Project enrollment
 
 No grade feeds into the entry grade (kindergarten here), so you need to
-supply its future enrollment. You might base it on birth data or planned
-housing.
+supply its future enrollment. Here we use three illustrative
+kindergarten counts.
 
 ``` r
 
@@ -112,6 +125,30 @@ projection
 #> 8 2026     1  120.25000
 #> 9 2026     2  111.90607
 ```
+
+### Where entry numbers come from
+
+If entry enrollment goes up and down without a clear trend, you can hold
+it at a recent average. For example, if the last three kindergarten
+counts were 118, 122, and 120:
+
+``` r
+
+recent_k <- c(118, 122, 120)
+rep(mean(recent_k), 3)
+#> [1] 120 120 120
+```
+
+An average doesn’t suit enrollment that is steadily growing or
+shrinking. In the example data, kindergarten grew from 100 to 120 in two
+years, so the three-year average, 110, is already too low.
+
+For kindergarten, you could instead multiply the number of local births
+for each incoming cohort by the share you expect to enroll. If your
+jurisdiction provides an entry-grade forecast, use its annual counts for
+the projected years. With `entry = NULL`,
+[`project_enrollment()`](https://localopen.github.io/enrollcast/dev/reference/project_enrollment.md)
+warns and holds entry enrollment at its base-year value.
 
 ## Combining history and projection
 
@@ -137,14 +174,142 @@ head(combined)
 #> 6 2022     2         88
 ```
 
+Sum the grades by year and use a dashed line for the projection. Start
+that line at the last observed total to show where the projection
+begins:
+
+``` r
+
+totals <- aggregate(enrollment ~ year, data = combined, FUN = sum)
+is_observed <- totals$year <= 2023
+plot(
+  totals$year,
+  totals$enrollment,
+  type = "n",
+  xlab = "Year",
+  ylab = "Total enrollment"
+)
+lines(totals[is_observed, ])
+lines(totals[totals$year >= 2023, ], lty = 2)
+legend("topleft", c("Observed", "Projected"), lty = c(1, 2), bty = "n")
+```
+
+![Observed school totals from 2021 to 2023 and a dashed projection from
+the base year through
+2026.](enrollcast_files/figure-html/unnamed-chunk-8-1.png)
+
+## Using your own data
+
+The package includes synthetic enrollment for two sectors from 2023 to
+2025. Read your own CSV the same way, replacing the example path with
+your file path. The code in this section needs one row per year and
+grade within each sector, in columns named `year`, `sector`,
+`grade_label`, and `enrollment`. If your columns have other names,
+rename them first.
+
+``` r
+
+enrollment_file <- system.file(
+  "extdata",
+  "synthetic_enrollment.csv",
+  package = "enrollcast"
+)
+sector_history <- read.csv(enrollment_file)
+head(sector_history)
+#>   school_year year             sector grade grade_label enrollment
+#> 1     SY23-24 2023 Traditional Public    -2         PK3        320
+#> 2     SY23-24 2023 Traditional Public    -1         PK4        380
+#> 3     SY23-24 2023 Traditional Public     0           K        450
+#> 4     SY23-24 2023 Traditional Public     1           1        460
+#> 5     SY23-24 2023 Traditional Public     2           2        455
+#> 6     SY23-24 2023 Traditional Public     3           3        450
+```
+
+Use `grade_label` to keep labels such as `PK3` and `K` in the output.
+These labels sort alphabetically as `1`, `10`, `11`, `12`, `2`, …, `K`,
+`PK3`, `PK4`. Because
+[`progression_ratios()`](https://localopen.github.io/enrollcast/dev/reference/progression_ratios.md)
+treats adjacent grades in that order as consecutive, alphabetical
+sorting would pair the wrong grades as students move up (for example,
+`1` feeding `10`, `12` feeding `2`, and `K` feeding `PK3`). Supply
+`grade_order` to put the grades in progression order (the numeric
+`grade` column already sorts correctly).
+
+If you leave out `grade_order`,
+[`progression_ratios()`](https://localopen.github.io/enrollcast/dev/reference/progression_ratios.md)
+warns that it guessed the order by sorting the labels alphabetically. If
+you see that warning, check the order before you use the ratios.
+
+In `project_sector()` below,
+`setNames(base$enrollment, base$grade_label)` turns the base-year
+enrollment column into a named numeric vector keyed by grade label. That
+lets
+[`project_enrollment()`](https://localopen.github.io/enrollcast/dev/reference/project_enrollment.md)
+match each count to the right grade and lets
+`base_enrollment[[grade_order[1]]]` pull out the entry grade, which is
+the first grade in `grade_order`. If your data covers different grades,
+change `grade_order` to match.
+
+``` r
+
+grade_order <- c("PK3", "PK4", "K", as.character(1:12))
+project_sector <- function(data) {
+  ratios <- progression_ratios(
+    data,
+    grade = "grade_label",
+    grade_order = grade_order
+  )
+  base_year <- max(data$year)
+  base <- data[data$year == base_year, ]
+  base_enrollment <- setNames(base$enrollment, base$grade_label)
+  project_enrollment(
+    base = base_enrollment,
+    ratios = ratios,
+    horizon = 2,
+    entry = rep(base_enrollment[[grade_order[1]]], 2),
+    start_year = base_year
+  )
+}
+
+traditional <- sector_history[sector_history$sector == "Traditional Public", ]
+head(project_sector(traditional))
+#>   year grade enrollment
+#> 1 2026   PK3   311.0000
+#> 2 2026   PK4   329.5813
+#> 3 2026     K   363.0430
+#> 4 2026     1   377.8526
+#> 5 2026     2   398.9576
+#> 6 2026     3   414.8768
+```
+
+This example holds PK3 enrollment at the sector’s base-year count. To
+project both sectors, split the history first so each sector uses its
+own ratios and base enrollment. Then add up the grades to get each
+sector’s total by year:
+
+``` r
+
+by_sector <- split(sector_history, sector_history$sector)
+sector_projections <- lapply(by_sector, project_sector)
+sapply(sector_projections, function(projection) {
+  tapply(projection$enrollment, projection$year, sum)
+})
+#>       Charter Traditional Public
+#> 2026 2156.413           6046.439
+#> 2027 2158.849           5929.157
+```
+
 ## What a projection can and can’t tell you
 
-A projection shows what would happen if two things were true:
+A projection shows what would happen if both of the following two things
+were true:
 
 - students keep moving from grade to grade at the rates you estimated
 - the entry grade enrolls the numbers you supplied
 
-If either turns out differently, so will enrollment.
+Enrollment will turn out differently if one or both of those assumptions
+are not true. The further ahead you project, the more likely that one of
+those assumptions will be wrong.
 
 ### There is no margin of error
 
@@ -181,17 +346,16 @@ you should expect in future. You can:
   `"median"`
 - edit the ratios table before you project
 
-`n_years` counts transitions, not years. For example, `n_years = 3`
-needs four years of data in a row. If your data has fewer transitions,
-all of them are used.
-
 Ratios are less reliable for small groups. In a grade of 20, two
 students moving away changes that year’s ratio by 0.1. Expect
 projections for a small school to change more than projections for a
 district each time you add a year of data.
 
 To use different ratios in different years, see [Changing ratios and
-opening grades](#changing-ratios-and-opening-grades).
+opening
+grades](https://localopen.github.io/enrollcast/dev/articles/swing-schedules.html#changing-ratios-and-opening-grades)
+in the *Swing schedules* vignette
+([`vignette("swing-schedules")`](https://localopen.github.io/enrollcast/dev/articles/swing-schedules.md)).
 
 ### Long projections depend on your entry numbers
 
@@ -281,144 +445,3 @@ Before you use a projection in a budget, repeat this test for several
 past years if you have the data. Also test projections more than one
 year ahead. Use the same `method` and `n_years` that you plan to use for
 the real projection.
-
-## Modeling a temporary school move
-
-When a school is modernized, it may move to temporary space (a “swing”).
-It usually loses students during the move and regains them after it
-returns.
-[`swing_schedule()`](https://localopen.github.io/enrollcast/dev/reference/swing_schedule.md)
-models this in three stages:
-
-1.  **Swing years:** total enrollment stays at the base-year total.
-2.  **Recovery years:** total enrollment matches the targets you supply.
-3.  **Later years:** enrollment follows the ratios and your entry
-    numbers, with no target.
-
-In every stage, students move up a grade each year and a new entry class
-arrives. In swing and recovery years, all grades are then scaled up or
-down by the same percentage so that they add up to that year’s total.
-
-In this example, `depressed` is enrollment in the base year, after the
-school has lost students because of the move:
-
-``` r
-
-depressed <- c(K = 80, `1` = 66, `2` = 60)
-schedule <- swing_schedule(ratios,
-  horizon = 6, swing_years = 2,
-  recovery = c(225, 245, 260), entry = rep(90, 6)
-)
-recovered <- project_enrollment(depressed, schedule = schedule, start_year = 2023)
-recovered
-#>    year grade enrollment
-#> 1  2024     K   81.35961
-#> 2  2024     1   66.89568
-#> 3  2024     2   57.74471
-#> 4  2025     K   80.60810
-#> 5  2025     1   67.40417
-#> 6  2025     2   57.98773
-#> 7  2026     K   88.12061
-#> 8  2026     1   73.00547
-#> 9  2026     2   63.87393
-#> 10 2027     K   91.05215
-#> 11 2027     1   82.46448
-#> 12 2027     2   71.48336
-#> 13 2028     K   92.11316
-#> 14 2028     1   86.20077
-#> 15 2028     2   81.68607
-#> 16 2029     K   90.00000
-#> 17 2029     1   85.20467
-#> 18 2029     2   83.42823
-tapply(recovered$enrollment, recovered$year, sum)
-#>     2024     2025     2026     2027     2028     2029 
-#> 206.0000 206.0000 225.0000 245.0000 260.0000 258.6329
-```
-
-The totals for the first two years equal the base-year total, 206. The
-next three match the recovery targets: 225, 245, and 260.
-
-Keep these points in mind:
-
-- **Targets aren’t checked.** `enrollcast` scales the grades to match
-  your targets, even if the targets aren’t realistic.
-- **Entry numbers are scaled too.** In swing and recovery years, the
-  entry grade in the output will usually differ from the number you
-  supplied. In later years, it is exactly the number you supplied.
-- **Totals can shift after recovery.** The scaled grades are the
-  starting point for the next year. If your last target is much higher
-  or lower than the ratios and entry numbers support, later totals will
-  move away from it.
-- **Ratios from recovery years can be too high.** They include students
-  coming back to the school, which won’t continue. If your ratios come
-  from those years, use typical ratios for the years after recovery. The
-  next section shows how to change ratios by year.
-
-### Changing ratios and opening grades
-
-To use different ratios in different years, give `ratios` a list with
-one ratios table or projection matrix for each projected year. Every one
-must cover the same grades in the same order, including grades that
-haven’t opened yet.
-
-To keep a grade closed, set its row in the matrix to zero. In the year
-it opens, use a matrix that has its ratio. To keep the entry grade
-closed, set its `entry` value to zero.
-
-Recovery targets are for the whole school, so set each one to cover only
-the grades open that year.
-
-In this example, grade 2 is closed for two years and opens in the third:
-
-``` r
-
-m <- progression_matrix(ratios)
-closed <- m
-closed["2", ] <- 0
-opening <- swing_schedule(
-  ratios = list(closed, closed, m, m),
-  horizon = 4, swing_years = 1,
-  recovery = c(165, 235), entry = rep(90, 4)
-)
-project_enrollment(c(K = 80, `1` = 66, `2` = 0), schedule = opening)
-#>    year grade enrollment
-#> 1     1     K   80.12195
-#> 2     1     1   65.87805
-#> 3     1     2    0.00000
-#> 4     2     K   90.48654
-#> 5     2     1   74.51346
-#> 6     2     2    0.00000
-#> 7     3     K   86.03966
-#> 8     3     1   80.01693
-#> 9     3     2   68.94341
-#> 10    4     K   90.00000
-#> 11    4     1   79.58668
-#> 12    4     2   77.44329
-```
-
-### Building your own schedule
-
-[`swing_schedule()`](https://localopen.github.io/enrollcast/dev/reference/swing_schedule.md)
-returns a list with one step for each projected year. You can also build
-this list yourself and pass it to
-[`project_enrollment()`](https://localopen.github.io/enrollcast/dev/reference/project_enrollment.md).
-Each step is `list(matrix = m, entry = value)`. To scale a year’s grades
-to a total, add `total`: use a number, or `"base"` for the base-year
-total.
-
-For the full rules, including how missing values and totals of zero are
-handled, see the Schedules section of
-[`?project_enrollment`](https://localopen.github.io/enrollcast/dev/reference/project_enrollment.md).
-
-### Updating code written for enrollcast 0.1.0
-
-In enrollcast 0.1.0, students didn’t move up a grade during swing and
-recovery years, and `recovery` took multipliers. To update your code:
-
-1.  Supply an `entry` value for every projected year.
-2.  Replace the multipliers with yearly totals. For example, if you used
-    `recovery = c(1.09, 1.09, 1.06)`, use
-    `recovery = sum(depressed) * cumprod(c(1.09, 1.09, 1.06))`, where
-    `depressed` is your base-year enrollment.
-
-`recovery` no longer accepts a matrix of multipliers for each grade.

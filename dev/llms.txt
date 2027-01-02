@@ -129,7 +129,9 @@ projections$North
   enrollment.
 - [`swing_schedule()`](https://localopen.github.io/enrollcast/dev/reference/swing_schedule.md)
   models enrollment when a school moves to temporary space and then
-  recovers. The vignette has an example, and
+  recovers.
+  [`vignette("swing-schedules")`](https://localopen.github.io/enrollcast/dev/articles/swing-schedules.md)
+  has examples, and
   [`?swing_schedule`](https://localopen.github.io/enrollcast/dev/reference/swing_schedule.md)
   explains the arguments.
 
@@ -165,5 +167,7 @@ Temporary school moves and recovery.
 
 ### All vignettes
 
-- [Projecting enrollment with
+- [Get started with
   enrollcast](https://localopen.github.io/enrollcast/dev/articles/enrollcast.md):
+- [Swing
+  schedules](https://localopen.github.io/enrollcast/dev/articles/swing-schedules.md):

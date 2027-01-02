@@ -13,6 +13,10 @@
   groups the help pages by task.
 - Error messages for projection horizons, swing and recovery lengths,
   matrix grade order, and column selectors are clearer.
+- The getting-started vignette shows how to project both sectors in the
+  shipped synthetic data and plot observed and projected totals. A
+  separate `swing-schedules` vignette covers temporary moves, recovery,
+  and migration from 0.1.0.
 
 ## enrollcast 0.2.0
 
