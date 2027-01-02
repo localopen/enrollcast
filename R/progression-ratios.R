@@ -296,8 +296,8 @@ warn_undefined_ratios <- function(
         "."
       ),
       "i" = paste0(
-        "A zero count in the lower grade is one possible cause; finite ",
-        "enrollment values can also produce an infinite ratio through overflow."
+        "{cli::qty(length(transitions))}This usually means the lower grade had ",
+        "no students at the start of the transition{?s}."
       ),
       "i" = if (any(is.infinite(ratio_matrix))) {
         "{.fn progression_matrix} doesn't accept infinite ratios."
