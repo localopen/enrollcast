@@ -63,7 +63,7 @@ test_that("summarise_ratios geometric warns only where the result is 0", {
 test_that("summarise_ratios geometric names grades without a grade order", {
   R <- matrix(c(0.9, 0), nrow = 1, dimnames = list("1", NULL))
   expect_enrollcast_warning(
-    summarise_ratios(R, "geometric"),
+    invisible(summarise_ratios(R, "geometric")),
     class = "enrollcast_warning_geometric_zero"
   )
   w <- expect_warning(
@@ -338,6 +338,54 @@ test_that("summarise_ratios last works without column names or grade order", {
   expect_no_warning(
     expect_identical(summarise_ratios(R[, 2:1, drop = FALSE], "last"), 0.9)
   )
+})
+
+test_that("summarise_ratios last lists every grade pair when >20 share a transition", {
+  n_shared <- 25
+  grade_order <- paste0("G", 0:(n_shared + 1))
+  grade_order[12] <- "{G11}"
+  shared_values <- 0.5 + seq_len(n_shared) / 100
+  R <- rbind(
+    cbind(0.4, shared_values, NA_real_),
+    c(0.3, NA_real_, NA_real_)
+  )
+  rownames(R) <- grade_order[-1]
+  colnames(R) <- 2021:2023
+
+  warnings <- list()
+  res <- withCallingHandlers(
+    summarise_ratios(R, "last", grade_order = grade_order),
+    warning = function(w) {
+      warnings[[length(warnings) + 1L]] <<- w
+      invokeRestart("muffleWarning")
+    }
+  )
+  expect_length(warnings, 1L)
+  expect_s3_class(warnings[[1]], "enrollcast_warning_last_fallback")
+  expect_identical(unname(res), c(shared_values, 0.3))
+
+  msg <- gsub("[[:space:]]+", " ", conditionMessage(warnings[[1]]))
+  expect_false(grepl("\u2026", msg, fixed = TRUE))
+  expected_pairs <- paste0(
+    grade_order[-length(grade_order)],
+    " -> ",
+    grade_order[-1]
+  )
+  shared_pairs <- expected_pairs[seq_len(n_shared)]
+  older_pair <- expected_pairs[[n_shared + 1]]
+
+  pos_2022 <- regexpr("Used 2021 -> 2022 for ", msg, fixed = TRUE)[[1]]
+  pos_2021 <- regexpr("Used 2020 -> 2021 for ", msg, fixed = TRUE)[[1]]
+  expect_true(pos_2022 > 0 && pos_2021 > pos_2022)
+
+  for (pair in shared_pairs) {
+    hits <- gregexpr(paste0('"', pair, '"'), msg, fixed = TRUE)[[1]]
+    expect_identical(length(hits[hits > 0]), 1L)
+    expect_true(hits[[1]] > pos_2022 && hits[[1]] < pos_2021)
+  }
+  older_hits <- gregexpr(paste0('"', older_pair, '"'), msg, fixed = TRUE)[[1]]
+  expect_identical(length(older_hits[older_hits > 0]), 1L)
+  expect_true(older_hits[[1]] > pos_2021)
 })
 
 test_that("summarise_ratios last shows braces in grade labels as they are", {

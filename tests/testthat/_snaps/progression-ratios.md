@@ -195,7 +195,8 @@
     Condition
       Warning:
       1 progression ratio is infinite or NaN.
-      ! The lower grade had no students at the start of this transition: "K -> 1 (2022 -> 2023)".
+      ! Affected transition: "K -> 1 (2022 -> 2023)".
+      i A zero count in the lower grade is one possible cause; finite enrollment values can also produce an infinite ratio through overflow.
       i Before projecting, correct `data` if a zero is a mistake, or replace any infinite or missing ratio in the result.
       Warning:
       The latest ratio (2022 -> 2023) is missing or NaN for 1 grade pair, so `method = "last"` used an older ratio.
@@ -253,13 +254,29 @@
     Condition
       Warning:
       1 progression ratio is infinite or NaN.
-      ! The lower grade had no students at the start of this transition: "K -> 1 (2022 -> 2023)".
+      ! Affected transition: "K -> 1 (2022 -> 2023)".
+      i A zero count in the lower grade is one possible cause; finite enrollment values can also produce an infinite ratio through overflow.
       i `progression_matrix()` doesn't accept infinite ratios.
       i Before projecting, correct `data` if a zero is a mistake, or replace any infinite or missing ratio in the result.
     Output
         grade_from grade_to     ratio
       1          K        1       Inf
       2          1        2 0.9678363
+
+# finite enrollment overflow warns without asserting zero enrollment
+
+    Code
+      progression_ratios(history)
+    Condition
+      Warning:
+      1 progression ratio is infinite or NaN.
+      ! Affected transition: "K -> 1 (2021 -> 2022)".
+      i A zero count in the lower grade is one possible cause; finite enrollment values can also produce an infinite ratio through overflow.
+      i `progression_matrix()` doesn't accept infinite ratios.
+      i Before projecting, correct `data` if a zero is a mistake, or replace any infinite or missing ratio in the result.
+    Output
+        grade_from grade_to ratio
+      1          K        1   Inf
 
 # an undefined ratio names its grades and years
 
@@ -268,7 +285,8 @@
     Condition
       Warning:
       1 progression ratio is infinite or NaN.
-      ! The lower grade had no students at the start of this transition: "K -> 1 (2021 -> 2022)".
+      ! Affected transition: "K -> 1 (2021 -> 2022)".
+      i A zero count in the lower grade is one possible cause; finite enrollment values can also produce an infinite ratio through overflow.
       i `progression_matrix()` doesn't accept infinite ratios.
       i Before projecting, correct `data` if a zero is a mistake, or replace any infinite or missing ratio in the result.
       i Or set `n_years = 1` to use only later transitions. This drops everything older, for every grade.
@@ -284,7 +302,8 @@
     Condition
       Warning:
       2 progression ratios are infinite or NaN.
-      ! The lower grade had no students at the start of these transitions: "K -> 1 (2021 -> 2022)" and "1 -> 2 (2022 -> 2023)".
+      ! Affected transitions: "K -> 1 (2021 -> 2022)" and "1 -> 2 (2022 -> 2023)".
+      i A zero count in the lower grade is one possible cause; finite enrollment values can also produce an infinite ratio through overflow.
       i Before projecting, correct `data` if a zero is a mistake, or replace any infinite or missing ratio in the result.
     Output
         grade_from grade_to     ratio
@@ -298,7 +317,8 @@
     Condition
       Warning:
       2 progression ratios are infinite or NaN.
-      ! The lower grade had no students at the start of these transitions: "K -> 1 (2018 -> 2019)" and "K -> 1 (2020 -> 2021)".
+      ! Affected transitions: "K -> 1 (2018 -> 2019)" and "K -> 1 (2020 -> 2021)".
+      i A zero count in the lower grade is one possible cause; finite enrollment values can also produce an infinite ratio through overflow.
       i `progression_matrix()` doesn't accept infinite ratios.
       i Before projecting, correct `data` if a zero is a mistake, or replace any infinite or missing ratio in the result.
       i Or set `n_years = 2` to use only later transitions. This drops everything older, for every grade.
@@ -313,7 +333,8 @@
     Condition
       Warning:
       5 progression ratios are infinite or NaN.
-      ! The lower grade had no students at the start of these transitions: "K -> 1 (2020 -> 2021)", "K -> 1 (2021 -> 2022)", "K -> 1 (2022 -> 2023)", "1 -> 2 (2020 -> 2021)", and "1 -> 2 (2021 -> 2022)".
+      ! Affected transitions: "K -> 1 (2020 -> 2021)", "K -> 1 (2021 -> 2022)", "K -> 1 (2022 -> 2023)", "1 -> 2 (2020 -> 2021)", and "1 -> 2 (2021 -> 2022)".
+      i A zero count in the lower grade is one possible cause; finite enrollment values can also produce an infinite ratio through overflow.
       i `progression_matrix()` doesn't accept infinite ratios.
       i Before projecting, correct `data` if a zero is a mistake, or replace any infinite or missing ratio in the result.
       i Or set `n_years = 1` to use only later transitions. This drops everything older, for every grade.
@@ -322,7 +343,8 @@
     Condition
       Warning:
       6 progression ratios are infinite or NaN.
-      ! The lower grade had no students at the start of these transitions: "K -> 1 (2020 -> 2021)", "K -> 1 (2021 -> 2022)", "K -> 1 (2022 -> 2023)", "1 -> 2 (2020 -> 2021)", "1 -> 2 (2021 -> 2022)", and 1 more.
+      ! Affected transitions: "K -> 1 (2020 -> 2021)", "K -> 1 (2021 -> 2022)", "K -> 1 (2022 -> 2023)", "1 -> 2 (2020 -> 2021)", "1 -> 2 (2021 -> 2022)", and 1 more.
+      i A zero count in the lower grade is one possible cause; finite enrollment values can also produce an infinite ratio through overflow.
       i `progression_matrix()` doesn't accept infinite ratios.
       i Before projecting, correct `data` if a zero is a mistake, or replace any infinite or missing ratio in the result.
       i Or set `n_years = 1` to use only later transitions. This drops everything older, for every grade.
@@ -331,7 +353,8 @@
     Condition
       Warning:
       8 progression ratios are infinite or NaN.
-      ! The lower grade had no students at the start of these transitions: "K -> 1 (2020 -> 2021)", "K -> 1 (2021 -> 2022)", "K -> 1 (2022 -> 2023)", "K -> 1 (2023 -> 2024)", "1 -> 2 (2020 -> 2021)", and 3 more.
+      ! Affected transitions: "K -> 1 (2020 -> 2021)", "K -> 1 (2021 -> 2022)", "K -> 1 (2022 -> 2023)", "K -> 1 (2023 -> 2024)", "1 -> 2 (2020 -> 2021)", and 3 more.
+      i A zero count in the lower grade is one possible cause; finite enrollment values can also produce an infinite ratio through overflow.
       i `progression_matrix()` doesn't accept infinite ratios.
       i Before projecting, correct `data` if a zero is a mistake, or replace any infinite or missing ratio in the result.
 

@@ -243,7 +243,7 @@ check_n_years <- function(n_years, call = rlang::caller_env()) {
 # Warn when a transition ratio is Inf or NaN, naming the grades and years.
 # `ratio_matrix` comes from transition_ratios(): one row per grade above the
 # lowest in `grade_order`, and one column per destination year, oldest first.
-# `weighted` adds the reminder that `n_years` changes how many weights to give.
+# `weighted` suppresses `n_years` advice, which is unsafe with zero weights.
 warn_undefined_ratios <- function(
   ratio_matrix,
   grade_order,
@@ -272,13 +272,16 @@ warn_undefined_ratios <- function(
     shown <- cli::cli_vec(shown, list("vec-last" = ", "))
   }
 
-  # n_years keeps the newest transitions, so it only helps if some of them come
-  # after every undefined ratio, and if every grade pair with a ratio keeps one.
+  # n_years keeps the newest transitions, so it only helps unweighted summaries
+  # if some come after every undefined ratio and every pair with a ratio keeps
+  # one. Zero weights can discard those later ratios, especially around missing
+  # values, so this shortcut is not valid for weighted summaries.
   n_later <- ncol(ratio_matrix) - max(cells[, "col"])
   is_later <- seq_len(ncol(ratio_matrix)) > max(cells[, "col"])
   observed <- !is.na(ratio_matrix)
   has_ratio <- rowSums(observed) > 0
-  n_years_helps <- n_later > 0 &&
+  n_years_helps <- !weighted &&
+    n_later > 0 &&
     all(rowSums(observed[, is_later, drop = FALSE])[has_ratio] > 0)
 
   ec_warn(
@@ -288,10 +291,13 @@ warn_undefined_ratios <- function(
         "ratio{?s} {?is/are} infinite or {.val {NaN}}."
       ),
       "!" = paste0(
-        "{cli::qty(length(transitions))}The lower grade had no students at ",
-        "the start of {?this/these} transition{?s}: {.val {shown}}",
+        "{cli::qty(length(transitions))}Affected transition{?s}: {.val {shown}}",
         if (n_hidden > 0) ", and {n_hidden} more",
         "."
+      ),
+      "i" = paste0(
+        "A zero count in the lower grade is one possible cause; finite ",
+        "enrollment values can also produce an infinite ratio through overflow."
       ),
       "i" = if (any(is.infinite(ratio_matrix))) {
         "{.fn progression_matrix} doesn't accept infinite ratios."
@@ -303,8 +309,7 @@ warn_undefined_ratios <- function(
       "i" = if (n_years_helps) {
         paste0(
           "Or set {.code n_years = {n_later}} to use only later transitions. ",
-          "This drops everything older, for every grade.",
-          if (weighted) " Give one weight for each transition left."
+          "This drops everything older, for every grade."
         )
       }
     ),

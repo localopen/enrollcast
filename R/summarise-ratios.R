@@ -135,7 +135,10 @@ warn_last_fallback <- function(R, grade_pairs) {
     used <- max.col(observed[fallback, , drop = FALSE], ties.method = "last")
     used_columns <- sort(unique(used), decreasing = TRUE)
     affected <- lapply(used_columns, function(column) {
-      grade_pairs[fallback[used == column]]
+      cli::cli_vec(
+        grade_pairs[fallback[used == column]],
+        style = list("vec-trunc" = Inf)
+      )
     })
     names(affected) <- transitions[used_columns]
     # Refer to the labels by index: cli would evaluate any braces in them if

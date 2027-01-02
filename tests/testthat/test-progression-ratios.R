@@ -501,6 +501,20 @@ test_that("zero feeder enrollment warns about non-finite ratios", {
   )
 })
 
+test_that("finite enrollment overflow warns without asserting zero enrollment", {
+  history <- data.frame(
+    year = rep(2021:2022, each = 2),
+    grade = factor(rep(c("K", "1"), 2), levels = c("K", "1")),
+    enrollment = c(1e-300, 1, 1, 1e300)
+  )
+  expect_enrollcast_warning(
+    progression_ratios(history),
+    class = "enrollcast_warning_undefined_ratios"
+  )
+  r <- suppressWarnings(progression_ratios(history))
+  expect_identical(r$ratio, Inf)
+})
+
 test_that("an undefined ratio names its grades and years", {
   # Positive / 0 is Inf; 0 / 0 is NaN.
   fx <- enrollcast_fixture()
@@ -622,14 +636,14 @@ test_that("n_years is suggested only if every pair with a ratio keeps one", {
   expect_identical(suggested(matrix(NaN, 1, 1)), "none")
 })
 
-test_that("the n_years advice mentions weights only for the weighted method", {
+test_that("n_years advice is suppressed for weighted summaries", {
   fx <- enrollcast_fixture()
   fx$enrollment[fx$grade == "K" & fx$year == 2021] <- 0
   w <- expect_warning(
     progression_ratios(fx, method = "weighted", weights = c(2, 1)),
     class = "enrollcast_warning_undefined_ratios"
   )
-  expect_match(conditionMessage(w), "one weight for each transition left")
+  expect_no_match(conditionMessage(w), "n_years")
   expect_no_warning(
     progression_ratios(fx, method = "weighted", weights = 2, n_years = 1)
   )
@@ -637,7 +651,55 @@ test_that("the n_years advice mentions weights only for the weighted method", {
     progression_ratios(fx),
     class = "enrollcast_warning_undefined_ratios"
   )
+  expect_match(conditionMessage(w), "n_years = 1", fixed = TRUE)
   expect_no_match(conditionMessage(w), "weight")
+})
+
+test_that("zero weights can invalidate weighted n_years advice", {
+  history <- data.frame(
+    year = rep(2020:2023, each = 3),
+    grade = factor(
+      rep(c("K", "1", "2"), 4),
+      levels = c("K", "1", "2")
+    ),
+    enrollment = c(
+      0,
+      80,
+      60,
+      100,
+      90,
+      70,
+      100,
+      95,
+      80,
+      100,
+      100,
+      NA
+    )
+  )
+  w <- expect_warning(
+    r <- progression_ratios(
+      history,
+      method = "weighted",
+      weights = c(1, 0, 1)
+    ),
+    class = "enrollcast_warning_undefined_ratios"
+  )
+  expect_no_match(conditionMessage(w), "n_years")
+  expect_equal(r$ratio, c(Inf, 70 / 80))
+
+  # The suggested two-year window would give the only observed ratio for 1 -> 2
+  # zero weight, because its latest ratio is missing.
+  expect_no_warning(
+    recent <- progression_ratios(
+      history,
+      method = "weighted",
+      weights = c(1, 0),
+      n_years = 2
+    )
+  )
+  expect_equal(recent$ratio[1], 1)
+  expect_identical(is.na(recent$ratio), c(FALSE, TRUE))
 })
 
 test_that("long lists of undefined ratios are cut after five", {
