@@ -56,7 +56,8 @@ check_swing <- function(
 
 # `recovery` took multipliers in 0.1.0, and left unconverted they shrink the
 # school to a handful of students. Real totals this small are rare but valid, so
-# warn instead of rejecting them. Zeros are explicit targets, never multipliers.
+# warn instead of rejecting them. Zero is a valid target, so any zero turns the
+# warning off.
 warn_recovery_scale <- function(recovery) {
   if (length(recovery) > 0 && all(recovery > 0 & recovery < 5)) {
     ec_warn(
@@ -69,9 +70,11 @@ warn_recovery_scale <- function(recovery) {
         "i" = paste0(
           "To convert year-over-year multipliers to totals, use ",
           "{.code sum(base) * cumprod(multipliers)}, where {.arg base} is the ",
-          "enrollment you pass to {.fn project_enrollment}."
+          "enrollment you pass to {.fn project_enrollment}. If {.arg base} is ",
+          "a data frame, use {.code sum(base$enrollment)} instead of ",
+          "{.code sum(base)}. {.code vignette(\"swing-schedules\")} has an ",
+          "example."
         ),
-        "i" = "{.code vignette(\"swing-schedules\")} has an example.",
         "i" = "If these are the totals you expect, ignore this warning."
       ),
       class = "enrollcast_warning_recovery_scale"

@@ -100,6 +100,45 @@ test_that("progression_matrix errors when no grade is the lowest", {
   )
 })
 
+test_that("errors list only the grades at fault", {
+  two_starts <- data.frame(
+    grade_from = c("K", "1", "9"),
+    grade_to = c("1", "2", "10"),
+    ratio = 0.9
+  )
+  e <- expect_error(
+    progression_matrix(two_starts),
+    class = "enrollcast_error_ambiguous_entry"
+  )
+  expect_match(conditionMessage(e), "feeds: K and 9.", fixed = TRUE)
+  e <- expect_error(
+    chain_order(c("K", "K", "K"), c("1", "2", "3")),
+    class = "enrollcast_error_branching_transitions"
+  )
+  expect_match(conditionMessage(e), "next grade: K.", fixed = TRUE)
+})
+
+test_that("a loop separate from the chain is reported without grade_order", {
+  ratios <- data.frame(
+    grade_from = c("K", "3", "4"),
+    grade_to = c("1", "4", "3"),
+    ratio = 0.9
+  )
+  expect_enrollcast_error(
+    progression_matrix(ratios),
+    class = "enrollcast_error_unknown_grade"
+  )
+  ratios <- data.frame(
+    grade_from = c("K", "5"),
+    grade_to = c("1", "5"),
+    ratio = 0.9
+  )
+  expect_enrollcast_error(
+    progression_matrix(ratios),
+    class = "enrollcast_error_unknown_grade"
+  )
+})
+
 test_that("grade_order can't rescue ratios that aren't a single chain", {
   expect_rejected <- function(from, to, class) {
     ratios <- data.frame(grade_from = from, grade_to = to, ratio = 0.9)

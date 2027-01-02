@@ -139,7 +139,7 @@
       Warning:
       The latest ratio (transition 2) is missing or NaN for 1 grade pair, so `method = "last"` used an older ratio.
       ! Used transition 1 for "1".
-      i If you don't want to use an older ratio, set `n_years = 1` to get NA instead, or replace the ratio before projecting.
+      i If you don't want to use an older ratio, replace it before projecting. Or set `n_years = 1` to get NA, which makes later projected grades NA too.
     Output
       [1] 0.9
 

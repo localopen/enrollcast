@@ -469,6 +469,21 @@ test_that("the recovery warning's conversion gives the intended totals", {
   totals <- as.numeric(tapply(p$enrollment, p$year, sum))
   # Each recovery year grows from the year before by its multiplier.
   expect_equal(totals[3:5] / totals[2:4], multipliers)
+
+  # sum(base) would add numeric grade labels for a data frame.
+  base_data <- data.frame(grade = names(base), enrollment = unname(base))
+  expect_identical(sum(base_data$enrollment), sum(base))
+  w <- expect_warning(
+    swing_schedule(
+      fixture_ratios(),
+      horizon = 5,
+      swing_years = 2,
+      recovery = multipliers,
+      entry = rep(90, 5)
+    ),
+    class = "enrollcast_warning_recovery_scale"
+  )
+  expect_match(conditionMessage(w), "sum(base$enrollment)", fixed = TRUE)
 })
 
 test_that("an entry error pre-empts the recovery warning", {

@@ -243,7 +243,12 @@ check_n_years <- function(n_years, call = rlang::caller_env()) {
 # Warn when a transition ratio is Inf or NaN, naming the grades and years.
 # `ratio_matrix` comes from transition_ratios(): one row per grade above the
 # lowest in `grade_order`, and one column per destination year, oldest first.
-warn_undefined_ratios <- function(ratio_matrix, grade_order) {
+# `weighted` adds the reminder that `n_years` changes how many weights to give.
+warn_undefined_ratios <- function(
+  ratio_matrix,
+  grade_order,
+  weighted = FALSE
+) {
   undefined <- is.infinite(ratio_matrix) | is.nan(ratio_matrix)
   if (!any(undefined)) {
     return(invisible(ratio_matrix))
@@ -252,16 +257,10 @@ warn_undefined_ratios <- function(ratio_matrix, grade_order) {
   # List transitions by grade, then year, to match the rows of the result.
   cells <- which(undefined, arr.ind = TRUE)
   cells <- cells[order(cells[, "row"], cells[, "col"]), , drop = FALSE]
-  # Only adjacent years form a transition, so the source is one year earlier.
-  to_year <- as.numeric(colnames(ratio_matrix))[cells[, "col"]]
   transitions <- paste0(
-    grade_order[cells[, "row"]],
-    " -> ",
-    grade_order[cells[, "row"] + 1L],
+    grade_pair_labels(ratio_matrix, grade_order)[cells[, "row"]],
     " (",
-    to_year - 1,
-    " -> ",
-    to_year,
+    transition_labels(ratio_matrix)[cells[, "col"]],
     ")"
   )
 
@@ -299,7 +298,8 @@ warn_undefined_ratios <- function(ratio_matrix, grade_order) {
       "i" = if (n_later > 0) {
         paste0(
           "Or set {.code n_years = {n_later}} to use only later transitions. ",
-          "This drops everything older, for every grade."
+          "This drops everything older, for every grade.",
+          if (weighted) " Give one weight for each transition left."
         )
       }
     ),
@@ -337,7 +337,8 @@ warn_undefined_ratios <- function(ratio_matrix, grade_order) {
 #' If the next grade did have students, the ratio is `Inf`. It is not ignored,
 #' and its effect depends on `method`:
 #' - `"mean"`: The result is `Inf`.
-#' - `"median"`: The result is `Inf` if at least half of the ratios are `Inf`.
+#' - `"median"`: The result is `Inf` if at least half of the ratios that aren't
+#'   ignored are `Inf`.
 #' - `"geometric"`: The result is `Inf`, or `NaN` if another ratio is 0.
 #' - `"last"`: The result is `Inf` if the most recent ratio available is `Inf`.
 #' - `"weighted"`: The result is `Inf` if the `Inf` ratio has a weight above
@@ -364,8 +365,8 @@ warn_undefined_ratios <- function(ratio_matrix, grade_order) {
 #'     infinite, the result is 0 and you get a warning.
 #'   - `"last"`: The most recent ratio available for each grade. Use it when the
 #'     latest year reflects a lasting change, such as a new school boundary. If
-#'     the latest transition has a missing or `NaN` ratio, an older ratio is used
-#'     and you get a warning.
+#'     the latest ratio is missing or `NaN`, the most recent older one is used,
+#'     with a warning. If there is no older ratio, the result is `NA`.
 #'   - `"weighted"`: An average that uses your `weights`. Use it when some
 #'     transitions, such as recent ones, should count for more than others.
 #' @param n_years Optional. How many of the most recent transitions to use. A
@@ -432,7 +433,11 @@ progression_ratios <- function(
     ratio_matrix <- ratio_matrix[, first:ncol(ratio_matrix), drop = FALSE]
   }
   resolved_grade_order <- levels(prepared[[grade]])
-  warn_undefined_ratios(ratio_matrix, resolved_grade_order)
+  warn_undefined_ratios(
+    ratio_matrix,
+    resolved_grade_order,
+    weighted = method == "weighted"
+  )
   summarised_ratios <- summarise_ratios(
     ratio_matrix,
     method = method,

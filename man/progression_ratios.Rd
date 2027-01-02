@@ -37,8 +37,8 @@ count for less than they do in the average. If any ratio is 0 and none is
 infinite, the result is 0 and you get a warning.
 \item \code{"last"}: The most recent ratio available for each grade. Use it when the
 latest year reflects a lasting change, such as a new school boundary. If
-the latest transition has a missing or \code{NaN} ratio, an older ratio is used
-and you get a warning.
+the latest ratio is missing or \code{NaN}, the most recent older one is used,
+with a warning. If there is no older ratio, the result is \code{NA}.
 \item \code{"weighted"}: An average that uses your \code{weights}. Use it when some
 transitions, such as recent ones, should count for more than others.
 }}
@@ -94,7 +94,8 @@ If the next grade did have students, the ratio is \code{Inf}. It is not ignored,
 and its effect depends on \code{method}:
 \itemize{
 \item \code{"mean"}: The result is \code{Inf}.
-\item \code{"median"}: The result is \code{Inf} if at least half of the ratios are \code{Inf}.
+\item \code{"median"}: The result is \code{Inf} if at least half of the ratios that aren't
+ignored are \code{Inf}.
 \item \code{"geometric"}: The result is \code{Inf}, or \code{NaN} if another ratio is 0.
 \item \code{"last"}: The result is \code{Inf} if the most recent ratio available is \code{Inf}.
 \item \code{"weighted"}: The result is \code{Inf} if the \code{Inf} ratio has a weight above

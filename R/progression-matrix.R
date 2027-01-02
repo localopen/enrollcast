@@ -48,9 +48,9 @@ chain_order <- function(from, to, call = rlang::caller_env()) {
       c(
         "x" = "Grades that no row feeds: {.field {entry}}.",
         "i" = paste0(
-          "Only the lowest grade can have no row feeding it. Add missing rows ",
-          "or correct grade names so the rows form a single chain from the ",
-          "lowest grade to the highest."
+          "Only the lowest grade can have no row feeding it. Add, remove, or ",
+          "correct rows so they form a single chain from the lowest grade to ",
+          "the highest."
         )
       )
     }
@@ -85,6 +85,23 @@ chain_order <- function(from, to, call = rlang::caller_env()) {
     }
     cur <- nxt[[cur]]
     order <- c(order, cur)
+  }
+  # A separate loop has no entry grade of its own, so the walk never reaches it.
+  unreached <- setdiff(from, order)
+  if (length(unreached)) {
+    ec_abort(
+      c(
+        "The rows of {.arg ratios} don't form a single chain of grades.",
+        "x" = "Grade{?s} not linked to the rest: {.field {unreached}}.",
+        "i" = paste0(
+          "Remove or correct the rows for {cli::qty(unreached)}",
+          "{?this grade/these grades} so the rows form a single chain from the ",
+          "lowest grade to the highest."
+        )
+      ),
+      class = "enrollcast_error_unknown_grade",
+      call = call
+    )
   }
   order
 }

@@ -66,10 +66,11 @@ test_that("summarise_ratios geometric names grades without a grade order", {
     summarise_ratios(R, "geometric"),
     class = "enrollcast_warning_geometric_zero"
   )
-  expect_warning(
+  w <- expect_warning(
     res <- summarise_ratios(unname(R), "geometric"),
     class = "enrollcast_warning_geometric_zero"
   )
+  expect_match(conditionMessage(w), 'pair: "1"', fixed = TRUE)
   expect_identical(res, 0)
 })
 

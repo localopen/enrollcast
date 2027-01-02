@@ -57,6 +57,12 @@ test_that("geometric warns and returns 0 when a transition ratio is 0", {
     class = "enrollcast_warning_geometric_zero"
   )
   expect_no_warning(progression_ratios(fx, method = "mean"))
+  # "last" can also give 0, but that isn't a geometric mean.
+  latest_empty <- enrollcast_fixture()
+  latest_empty$enrollment[
+    latest_empty$grade == "1" & latest_empty$year == 2023
+  ] <- 0
+  expect_no_warning(progression_ratios(latest_empty, method = "last"))
   # The transition with the 0 is outside the window.
   expect_no_warning(progression_ratios(fx, method = "geometric", n_years = 1))
 })
@@ -366,7 +372,12 @@ test_that("last method skips a missing most-recent transition", {
   r <- suppressWarnings(progression_ratios(fx, method = "last"))
   expect_equal(r$ratio[1], 95 / 100)
   expect_equal(r$ratio[2], 91 / 95)
-  expect_no_warning(progression_ratios(fx, method = "mean"))
+  for (method in c("mean", "geometric", "median")) {
+    expect_no_warning(progression_ratios(fx, method = method))
+  }
+  expect_no_warning(
+    progression_ratios(fx, method = "weighted", weights = c(2, 1))
+  )
 })
 
 test_that("last returns NA, as its warning says, when n_years = 1", {
@@ -546,6 +557,41 @@ test_that("the suggested n_years is the largest that avoids the warning", {
     class = "enrollcast_warning_undefined_ratios"
   )
   expect_no_match(conditionMessage(w), "n_years")
+})
+
+test_that("undefined ratios show the right years when a year is missing", {
+  history <- data.frame(
+    year = rep(c(2015, 2016, 2019, 2020, 2021), each = 2),
+    grade = factor(rep(c("K", "1"), 5), levels = c("K", "1")),
+    enrollment = c(100, 90, 101, 91, 0, 92, 102, 93, 103, 94)
+  )
+  w <- expect_warning(
+    suppressWarnings(
+      progression_ratios(history),
+      classes = "enrollcast_warning_year_gaps"
+    ),
+    class = "enrollcast_warning_undefined_ratios"
+  )
+  expect_match(conditionMessage(w), "K -> 1 (2019 -> 2020)", fixed = TRUE)
+  expect_match(conditionMessage(w), "n_years = 1", fixed = TRUE)
+})
+
+test_that("the n_years advice mentions weights only for the weighted method", {
+  fx <- enrollcast_fixture()
+  fx$enrollment[fx$grade == "K" & fx$year == 2021] <- 0
+  w <- expect_warning(
+    progression_ratios(fx, method = "weighted", weights = c(2, 1)),
+    class = "enrollcast_warning_undefined_ratios"
+  )
+  expect_match(conditionMessage(w), "one weight for each transition left")
+  expect_no_warning(
+    progression_ratios(fx, method = "weighted", weights = 2, n_years = 1)
+  )
+  w <- expect_warning(
+    progression_ratios(fx),
+    class = "enrollcast_warning_undefined_ratios"
+  )
+  expect_no_match(conditionMessage(w), "weight")
 })
 
 test_that("long lists of undefined ratios are cut after five", {
