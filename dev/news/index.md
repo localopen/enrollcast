@@ -37,6 +37,7 @@
   these may be multipliers left over from 0.1.0. The warning shows how
   to convert them to yearly school totals. The schedule itself is
   unchanged.
+- enrollcast now needs cli 3.6.1 and rlang 1.1.1 or later.
 
 ## enrollcast 0.2.0
 
