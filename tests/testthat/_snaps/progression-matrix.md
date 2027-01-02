@@ -85,7 +85,7 @@
       Error in `progression_matrix()`:
       ! The rows of `ratios` don't form a single chain of grades.
       x Grade not linked to the rest: 5.
-      i Remove or correct the rows for this grade so the rows form a single chain from the lowest grade to the highest.
+      i Remove or correct the row for this grade so the rows form a single chain from the lowest grade to the highest.
 
 # progression_matrix errors on duplicate feeding ratios
 

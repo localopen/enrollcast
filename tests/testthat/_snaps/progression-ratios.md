@@ -181,7 +181,8 @@
       Warning:
       The latest ratio (2022 -> 2023) is missing or NaN for 1 grade pair, so `method = "last"` used an older ratio.
       ! Used 2021 -> 2022 for "K -> 1".
-      i If you don't want to use an older ratio, replace it before projecting. Or set `n_years = 1` to get NA, which makes later projected grades NA too.
+      i If you don't want to use an older ratio, replace it in the result before projecting.
+      i Or set `n_years = 1` to get NA. A projection is then NA for that grade in the first year, and for every grade except the lowest after that.
     Output
         grade_from grade_to     ratio
       1          K        1 0.9500000
@@ -199,7 +200,8 @@
       Warning:
       The latest ratio (2022 -> 2023) is missing or NaN for 1 grade pair, so `method = "last"` used an older ratio.
       ! Used 2021 -> 2022 for "K -> 1".
-      i If you don't want to use an older ratio, replace it before projecting. Or set `n_years = 1` to get NA, which makes later projected grades NA too.
+      i If you don't want to use an older ratio, replace it in the result before projecting.
+      i Or set `n_years = 1` to get NA. A projection is then NA for that grade in the first year, and for every grade except the lowest after that.
     Output
         grade_from grade_to     ratio
       1          K        1 0.9500000
@@ -217,7 +219,8 @@
       Warning:
       The latest ratio (2021 -> 2022) is missing or NaN for 1 grade pair, so `method = "last"` used an older ratio.
       ! Used 2018 -> 2019 for "1 -> 2".
-      i If you don't want to use an older ratio, replace it before projecting. Or set `n_years = 1` to get NA, which makes later projected grades NA too.
+      i If you don't want to use an older ratio, replace it in the result before projecting.
+      i Or set `n_years = 1` to get NA. A projection is then NA for that grade in the first year, and for every grade except the lowest after that.
     Output
         grade_from grade_to ratio
       1          1        2   0.8
@@ -231,7 +234,8 @@
       The latest ratio (2022 -> 2023) is missing or NaN for 12 grade pairs, so `method = "last"` used older ratios.
       ! Used 2021 -> 2022 for "2 -> 3", "3 -> 4", "4 -> 5", "5 -> 6", "6 -> 7", "7 -> 8", "8 -> 9", "9 -> 10", "10 -> 11", and "11 -> 12".
       ! Used 2020 -> 2021 for "K -> 1" and "1 -> 2".
-      i If you don't want to use an older ratio, replace it before projecting. Or set `n_years = 1` to get NA, which makes later projected grades NA too.
+      i If you don't want to use an older ratio, replace it in the result before projecting.
+      i Or set `n_years = 1` to get NA. A projection is then NA for those grades in the first year, and for every grade except the lowest after that.
 
 # n_years must be a positive integer
 

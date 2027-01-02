@@ -388,6 +388,13 @@ test_that("last returns NA, as its warning says, when n_years = 1", {
   )
   expect_identical(is.na(r$ratio), c(TRUE, FALSE))
   expect_equal(r$ratio[2], 91 / 95)
+
+  p <- suppressWarnings(
+    project_enrollment(proj_base(), r, horizon = 2, entry = c(100, 100))
+  )
+  missing <- p[is.na(p$enrollment), ]
+  expect_identical(missing$grade[missing$year == min(p$year)], "1")
+  expect_setequal(missing$grade[missing$year == max(p$year)], c("1", "2"))
 })
 
 test_that("last only falls back to transitions within n_years", {
@@ -574,6 +581,19 @@ test_that("undefined ratios show the right years when a year is missing", {
   )
   expect_match(conditionMessage(w), "K -> 1 (2019 -> 2020)", fixed = TRUE)
   expect_match(conditionMessage(w), "n_years = 1", fixed = TRUE)
+})
+
+test_that("n_years isn't suggested if it would leave a grade with no ratio", {
+  history <- data.frame(
+    year = rep(2020:2023, each = 2),
+    grade = factor(rep(c("K", "1"), 4), levels = c("K", "1")),
+    enrollment = c(100, 80, 0, 90, 100, 95, 100, NA)
+  )
+  w <- expect_warning(
+    progression_ratios(history),
+    class = "enrollcast_warning_undefined_ratios"
+  )
+  expect_no_match(conditionMessage(w), "n_years")
 })
 
 test_that("the n_years advice mentions weights only for the weighted method", {

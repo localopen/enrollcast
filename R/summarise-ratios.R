@@ -157,9 +157,14 @@ warn_last_fallback <- function(R, grade_pairs) {
         ),
         stats::setNames(affected_bullets, rep("!", length(groups))),
         "i" = paste0(
-          "If you don't want to use an older ratio, replace it before ",
-          "projecting. Or set {.code n_years = 1} to get {.val {NA}}, which ",
-          "makes later projected grades {.val {NA}} too."
+          "If you don't want to use an older ratio, replace it in the result ",
+          "before projecting."
+        ),
+        "i" = paste0(
+          "Or set {.code n_years = 1} to get {.val {NA}}. A projection is then ",
+          "{.val {NA}} for {cli::qty(length(fallback))}",
+          "{?that grade/those grades} in the first year, and for every grade ",
+          "except the lowest after that."
         )
       ),
       class = "enrollcast_warning_last_fallback"

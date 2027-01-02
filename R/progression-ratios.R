@@ -273,8 +273,13 @@ warn_undefined_ratios <- function(
   }
 
   # n_years keeps the newest transitions, so it only helps if some of them come
-  # after every undefined ratio.
+  # after every undefined ratio, and if they leave no grade without a ratio.
   n_later <- ncol(ratio_matrix) - max(cells[, "col"])
+  is_later <- seq_len(ncol(ratio_matrix)) > max(cells[, "col"])
+  observed <- !is.na(ratio_matrix)
+  has_ratio <- rowSums(observed) > 0
+  n_years_helps <- n_later > 0 &&
+    all(rowSums(observed[, is_later, drop = FALSE])[has_ratio] > 0)
 
   ec_warn(
     c(
@@ -295,7 +300,7 @@ warn_undefined_ratios <- function(
         "Before projecting, correct {.arg data} if a zero is a mistake, ",
         "or replace any infinite or missing ratio in the result."
       ),
-      "i" = if (n_later > 0) {
+      "i" = if (n_years_helps) {
         paste0(
           "Or set {.code n_years = {n_later}} to use only later transitions. ",
           "This drops everything older, for every grade.",

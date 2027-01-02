@@ -111,7 +111,8 @@
       Warning:
       `recovery` may contain multipliers instead of yearly school totals.
       ! Every value is below 5: 1.05 and 1.05.
-      i To convert year-over-year multipliers to totals, use `sum(base) * cumprod(multipliers)`, where `base` is the enrollment you pass to `project_enrollment()`. If `base` is a data frame, use `sum(base$enrollment)` instead of `sum(base)`. `vignette("swing-schedules")` has an example.
+      i To convert year-over-year multipliers to totals, use `sum(base) * cumprod(multipliers)`, where `base` is the enrollment you pass to `project_enrollment()`. Count only the grades in `ratios`.
+      i If `base` is a data frame, use `sum(base$enrollment)` instead of `sum(base)`.
       i If these are the totals you expect, ignore this warning.
     Output
       [1] 1.05
@@ -125,7 +126,8 @@
       Warning:
       `recovery` may contain multipliers instead of yearly school totals.
       ! Every value is below 5: 1.01, 1.02, 1.03, ..., 1.11, and 1.12.
-      i To convert year-over-year multipliers to totals, use `sum(base) * cumprod(multipliers)`, where `base` is the enrollment you pass to `project_enrollment()`. If `base` is a data frame, use `sum(base$enrollment)` instead of `sum(base)`. `vignette("swing-schedules")` has an example.
+      i To convert year-over-year multipliers to totals, use `sum(base) * cumprod(multipliers)`, where `base` is the enrollment you pass to `project_enrollment()`. Count only the grades in `ratios`.
+      i If `base` is a data frame, use `sum(base$enrollment)` instead of `sum(base)`.
       i If these are the totals you expect, ignore this warning.
     Output
       [1] 1.12

@@ -87,6 +87,7 @@ chain_order <- function(from, to, call = rlang::caller_env()) {
     order <- c(order, cur)
   }
   # A separate loop has no entry grade of its own, so the walk never reaches it.
+  # Released versions give these tables this class, so keep it.
   unreached <- setdiff(from, order)
   if (length(unreached)) {
     ec_abort(
@@ -94,8 +95,8 @@ chain_order <- function(from, to, call = rlang::caller_env()) {
         "The rows of {.arg ratios} don't form a single chain of grades.",
         "x" = "Grade{?s} not linked to the rest: {.field {unreached}}.",
         "i" = paste0(
-          "Remove or correct the rows for {cli::qty(unreached)}",
-          "{?this grade/these grades} so the rows form a single chain from the ",
+          "Remove or correct {cli::qty(unreached)}",
+          "{?the row for this grade/the rows for these grades} so the rows form a single chain from the ",
           "lowest grade to the highest."
         )
       ),

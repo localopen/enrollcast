@@ -70,10 +70,12 @@ warn_recovery_scale <- function(recovery) {
         "i" = paste0(
           "To convert year-over-year multipliers to totals, use ",
           "{.code sum(base) * cumprod(multipliers)}, where {.arg base} is the ",
-          "enrollment you pass to {.fn project_enrollment}. If {.arg base} is ",
-          "a data frame, use {.code sum(base$enrollment)} instead of ",
-          "{.code sum(base)}. {.code vignette(\"swing-schedules\")} has an ",
-          "example."
+          "enrollment you pass to {.fn project_enrollment}. Count only the ",
+          "grades in {.arg ratios}."
+        ),
+        "i" = paste0(
+          "If {.arg base} is a data frame, use {.code sum(base$enrollment)} ",
+          "instead of {.code sum(base)}."
         ),
         "i" = "If these are the totals you expect, ignore this warning."
       ),
