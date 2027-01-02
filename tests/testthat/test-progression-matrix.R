@@ -199,7 +199,10 @@ test_that("progression_matrix rejects a non-numeric ratio column", {
   )
   # An all-NA column is logical.
   r$ratio <- NA
-  expect_error(progression_matrix(r), class = "enrollcast_error_ratio_type")
+  expect_enrollcast_error(
+    progression_matrix(r),
+    class = "enrollcast_error_ratio_type"
+  )
 })
 
 test_that("a structural error pre-empts the NA-ratio warning", {

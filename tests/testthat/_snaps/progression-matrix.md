@@ -141,6 +141,15 @@
       ! The ratio column of `ratios` must be numeric.
       x ratio is <character>.
 
+---
+
+    Code
+      progression_matrix(r)
+    Condition
+      Error in `progression_matrix()`:
+      ! The ratio column of `ratios` must be numeric.
+      x ratio is <logical>.
+
 # progression_matrix rejects negative ratios
 
     Code
