@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">enrollcast</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.2.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.2.1</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -17,6 +17,10 @@
     <div id="navbar" class="collapse navbar-collapse ms-3">
       <ul class="navbar-nav me-auto"><li class="nav-item"><a class="nav-link" href="../articles/enrollcast.html">Get started</a></li>
 <li class="active nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
+<li class="nav-item dropdown">
+  <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
+  <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/swing-schedules.html">Swing schedules</a></li>
+  </ul></li>
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-news" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">News</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-news"><li><h6 class="dropdown-header" data-toc-skip>Releases</h6></li>
@@ -38,7 +42,7 @@
     </div>
 
     <div class="section level2">
-      <h2 id="all-functions">All functions<a class="anchor" aria-label="anchor" href="#all-functions"></a></h2>
+      <h2 id="package-overview">Package overview<a class="anchor" aria-label="anchor" href="#package-overview"></a></h2>
 
 
 
@@ -49,6 +53,29 @@
 
       <dl><dt>
 
+          <code><a href="enrollcast-package.html">enrollcast</a></code> <code><a href="enrollcast-package.html">enrollcast-package</a></code>
+
+        </dt>
+        <dd>enrollcast: Project School Enrollment with Grade Progression Ratios</dd>
+      </dl></div><div class="section level2">
+      <h2 id="project-enrollment">Project enrollment<a class="anchor" aria-label="anchor" href="#project-enrollment"></a></h2>
+
+      <div class="section-desc"><p>Estimate ratios, view the matrix, and project enrollment.</p></div>
+
+      <dl></dl></div><div class="section level2">
+
+
+
+
+      <dl><dt>
+
+          <code><a href="progression_ratios.html">progression_ratios()</a></code>
+
+        </dt>
+        <dd>Calculate grade progression ratios</dd>
+
+        <dt>
+
           <code><a href="progression_matrix.html">progression_matrix()</a></code>
 
         </dt>
@@ -56,26 +83,29 @@
 
         <dt>
 
-          <code><a href="progression_ratios.html">progression_ratios()</a></code>
-
-        </dt>
-        <dd>Compute grade progression ratios</dd>
-
-        <dt>
-
           <code><a href="project_enrollment.html">project_enrollment()</a></code>
 
         </dt>
-        <dd>Project enrollment forward</dd>
+        <dd>Project future enrollment</dd>
+      </dl></div><div class="section level2">
+      <h2 id="special-scenarios">Special scenarios<a class="anchor" aria-label="anchor" href="#special-scenarios"></a></h2>
 
-        <dt>
+      <div class="section-desc"><p>Temporary school moves and recovery.</p></div>
+
+      <dl></dl></div><div class="section level2">
+
+
+
+
+      <dl><dt>
 
           <code><a href="swing_schedule.html">swing_schedule()</a></code>
 
         </dt>
-        <dd>Build a swing/recovery projection schedule</dd>
+        <dd>Build a schedule for a temporary school move and recovery</dd>
       </dl></div>
-  </main></div>
+  </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
+    </nav></aside></div>
 
 
     <footer><div class="pkgdown-footer-left">

@@ -1,5 +1,44 @@
 # Changelog
 
+## enrollcast 0.2.1
+
+- The vignette, help pages, and README are rewritten in plainer
+  language.
+- The vignette explains what a projection can and can’t tell you, and
+  how to check one against past enrollment.
+- [`progression_ratios()`](https://localopen.github.io/enrollcast/reference/progression_ratios.md)
+  help explains how to choose a `method`, what `n_years` counts, and how
+  to order `weights`.
+- The package help page lists the steps in a projection, and the website
+  groups the help pages by task.
+- Error messages for projection horizons, swing and recovery lengths,
+  matrix grade order, and column selectors are clearer.
+- The getting-started vignette shows how to project both sectors in the
+  shipped synthetic data and plot observed and projected totals. A
+  separate `swing-schedules` vignette covers temporary moves, recovery,
+  and migration from 0.1.0.
+- [`progression_ratios()`](https://localopen.github.io/enrollcast/reference/progression_ratios.md)
+  now warns when `method = "geometric"` gives 0 because a transition has
+  a ratio of 0. The warning names the grades affected. The result is
+  still 0.
+- [`progression_ratios()`](https://localopen.github.io/enrollcast/reference/progression_ratios.md)
+  now warns when `method = "last"` uses an older ratio because the
+  latest one is missing or `NaN`. The warning names the grades affected
+  and the years used. The result is unchanged.
+- When a grade with no students makes a ratio infinite or `NaN`,
+  [`progression_ratios()`](https://localopen.github.io/enrollcast/reference/progression_ratios.md)
+  now names the grades and years in its warning and suggests what to do.
+  Its help explains how each `method` treats these ratios.
+- Errors for `ratios` rows that don’t form a single chain of grades now
+  say how to fix the rows. They used to suggest `grade_order`, which
+  can’t fix them.
+- [`swing_schedule()`](https://localopen.github.io/enrollcast/reference/swing_schedule.md)
+  now warns when every `recovery` value is above 0 and below 5, because
+  these may be multipliers left over from 0.1.0. The warning shows how
+  to convert them to yearly school totals. The schedule itself is
+  unchanged.
+- enrollcast now needs cli 3.6.1 and rlang 1.1.1 or later.
+
 ## enrollcast 0.2.0
 
 CRAN release: 2026-10-24

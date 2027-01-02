@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">enrollcast</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.2.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.2.1</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -17,6 +17,10 @@
     <div id="navbar" class="collapse navbar-collapse ms-3">
       <ul class="navbar-nav me-auto"><li class="nav-item"><a class="nav-link" href="../articles/enrollcast.html">Get started</a></li>
 <li class="nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
+<li class="nav-item dropdown">
+  <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
+  <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/swing-schedules.html">Swing schedules</a></li>
+  </ul></li>
 <li class="active nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-news" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">News</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-news"><li><h6 class="dropdown-header" data-toc-skip>Releases</h6></li>
@@ -38,6 +42,25 @@
       <small>Source: <a href="https://github.com/localopen/enrollcast/blob/main/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="0.2.1" id="enrollcast-021">enrollcast 0.2.1<a class="anchor" aria-label="anchor" href="#enrollcast-021"></a></h2>
+<ul><li>The vignette, help pages, and README are rewritten in plainer language.</li>
+<li>The vignette explains what a projection can and can’t tell you, and how to check one against past enrollment.</li>
+<li>
+<code><a href="../reference/progression_ratios.html">progression_ratios()</a></code> help explains how to choose a <code>method</code>, what <code>n_years</code> counts, and how to order <code>weights</code>.</li>
+<li>The package help page lists the steps in a projection, and the website groups the help pages by task.</li>
+<li>Error messages for projection horizons, swing and recovery lengths, matrix grade order, and column selectors are clearer.</li>
+<li>The getting-started vignette shows how to project both sectors in the shipped synthetic data and plot observed and projected totals. A separate <code>swing-schedules</code> vignette covers temporary moves, recovery, and migration from 0.1.0.</li>
+<li>
+<code><a href="../reference/progression_ratios.html">progression_ratios()</a></code> now warns when <code>method = "geometric"</code> gives 0 because a transition has a ratio of 0. The warning names the grades affected. The result is still 0.</li>
+<li>
+<code><a href="../reference/progression_ratios.html">progression_ratios()</a></code> now warns when <code>method = "last"</code> uses an older ratio because the latest one is missing or <code>NaN</code>. The warning names the grades affected and the years used. The result is unchanged.</li>
+<li>When a grade with no students makes a ratio infinite or <code>NaN</code>, <code><a href="../reference/progression_ratios.html">progression_ratios()</a></code> now names the grades and years in its warning and suggests what to do. Its help explains how each <code>method</code> treats these ratios.</li>
+<li>Errors for <code>ratios</code> rows that don’t form a single chain of grades now say how to fix the rows. They used to suggest <code>grade_order</code>, which can’t fix them.</li>
+<li>
+<code><a href="../reference/swing_schedule.html">swing_schedule()</a></code> now warns when every <code>recovery</code> value is above 0 and below 5, because these may be multipliers left over from 0.1.0. The warning shows how to convert them to yearly school totals. The schedule itself is unchanged.</li>
+<li>enrollcast now needs cli 3.6.1 and rlang 1.1.1 or later.</li>
+</ul></div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.2.0" id="enrollcast-020">enrollcast 0.2.0<a class="anchor" aria-label="anchor" href="#enrollcast-020"></a></h2><p class="text-muted">CRAN release: 2026-10-24</p>
 <ul><li>
