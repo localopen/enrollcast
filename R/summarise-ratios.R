@@ -114,6 +114,59 @@ warn_geometric_zero <- function(summarised_ratios, grade_pairs) {
   invisible(summarised_ratios)
 }
 
+# Label each column of a ratio matrix by its years, e.g. "2021 -> 2022". Column
+# names hold only the destination years, and transitions always join adjacent
+# years. Without names, fall back to the column number.
+transition_labels <- function(R) {
+  if (is.null(colnames(R))) {
+    return(paste("transition", seq_len(ncol(R))))
+  }
+  destination_years <- as.numeric(colnames(R))
+  paste0(destination_years - 1, " -> ", destination_years)
+}
+
+# Grade pairs are grouped by the transition they use, so the message stays short
+# when a whole year is missing.
+warn_last_fallback <- function(R, grade_pairs) {
+  observed <- !is.na(R)
+  fallback <- which(!observed[, ncol(R)] & rowSums(observed) > 0)
+  if (length(fallback) > 0) {
+    transitions <- transition_labels(R)
+    used <- max.col(observed[fallback, , drop = FALSE], ties.method = "last")
+    used_columns <- sort(unique(used), decreasing = TRUE)
+    affected <- lapply(used_columns, function(column) {
+      grade_pairs[fallback[used == column]]
+    })
+    names(affected) <- transitions[used_columns]
+    # Refer to the labels by index: cli would evaluate any braces in them if
+    # they were pasted into the message.
+    groups <- seq_along(affected)
+    affected_bullets <- paste0(
+      "Used {names(affected)[[",
+      groups,
+      "]]} for {.val {affected[[",
+      groups,
+      "]]}}."
+    )
+    ec_warn(
+      c(
+        paste0(
+          "The latest ratio ({transitions[[ncol(R)]]}) is missing or {.val {NaN}} for ",
+          "{length(fallback)} grade pair{?s}, so {.code method = \"last\"} ",
+          "used {?an older ratio/older ratios}."
+        ),
+        stats::setNames(affected_bullets, rep("!", length(groups))),
+        "i" = paste0(
+          "If you don't want to use an older ratio, set {.code n_years = 1} ",
+          "to get {.val {NA}} instead, or replace the ratio before projecting."
+        )
+      ),
+      class = "enrollcast_warning_last_fallback"
+    )
+  }
+  invisible(R)
+}
+
 # Collapse a (grades x transition-years) ratio matrix to one ratio per grade.
 # `grade_order` only labels grade pairs in warnings.
 summarise_ratios <- function(
@@ -143,6 +196,9 @@ summarise_ratios <- function(
       summarised_ratios,
       grade_pair_labels(R, grade_order)
     )
+  }
+  if (method == "last") {
+    warn_last_fallback(R, grade_pair_labels(R, grade_order))
   }
   summarised_ratios
 }

@@ -16,6 +16,9 @@
 * `progression_ratios()` now warns when `method = "geometric"` gives 0 because a
   transition has a ratio of 0. The warning names the grades affected. The result
   is still 0.
+* `progression_ratios()` now warns when `method = "last"` uses an older ratio
+  because the latest one is missing or `NaN`. The warning names the grades
+  affected and the years used. The result is unchanged.
 
 # enrollcast 0.2.0
 

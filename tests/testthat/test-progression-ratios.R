@@ -359,9 +359,112 @@ test_that("missing transitions are dropped for averaging methods", {
 test_that("last method skips a missing most-recent transition", {
   fx <- enrollcast_fixture()
   fx <- fx[!(fx$grade == "1" & fx$year == 2023), ]
-  r <- progression_ratios(fx, method = "last")
+  expect_enrollcast_warning(
+    progression_ratios(fx, method = "last"),
+    class = "enrollcast_warning_last_fallback"
+  )
+  r <- suppressWarnings(progression_ratios(fx, method = "last"))
   expect_equal(r$ratio[1], 95 / 100)
   expect_equal(r$ratio[2], 91 / 95)
+  expect_no_warning(progression_ratios(fx, method = "mean"))
+})
+
+test_that("last returns NA, as its warning says, when n_years = 1", {
+  fx <- enrollcast_fixture()
+  fx <- fx[!(fx$grade == "1" & fx$year == 2023), ]
+  expect_no_warning(
+    r <- progression_ratios(fx, method = "last", n_years = 1)
+  )
+  expect_identical(is.na(r$ratio), c(TRUE, FALSE))
+  expect_equal(r$ratio[2], 91 / 95)
+})
+
+test_that("last only falls back to transitions within n_years", {
+  history <- data.frame(
+    year = rep(2020:2023, each = 2),
+    grade = rep(1:2, 4),
+    enrollment = c(100, 90, 100, 80, 100, NA, 100, NA)
+  )
+  expect_warning(
+    r <- progression_ratios(history, method = "last", n_years = 3),
+    class = "enrollcast_warning_last_fallback"
+  )
+  expect_equal(r$ratio, 0.8)
+  expect_no_warning(
+    r <- progression_ratios(history, method = "last", n_years = 2)
+  )
+  expect_true(is.na(r$ratio))
+})
+
+test_that("last falls back past NaN but not past Inf", {
+  fx <- enrollcast_fixture()
+  fx$enrollment[fx$grade == "K" & fx$year == 2022] <- 0
+  # A positive grade 1 count over an empty kindergarten is Inf.
+  expect_no_warning(
+    expect_warning(
+      r <- progression_ratios(fx, method = "last"),
+      class = "enrollcast_warning_undefined_ratios"
+    )
+  )
+  expect_identical(r$ratio[1], Inf)
+
+  fx$enrollment[fx$grade == "1" & fx$year == 2023] <- 0
+  expect_warning(
+    expect_warning(
+      r <- progression_ratios(fx, method = "last"),
+      class = "enrollcast_warning_undefined_ratios"
+    ),
+    class = "enrollcast_warning_last_fallback"
+  )
+  expect_equal(r$ratio, c(95 / 100, 91 / 95))
+  expect_snapshot(progression_ratios(fx, method = "last"))
+})
+
+test_that("last treats the newest adjacent pair of years as the latest", {
+  history <- data.frame(
+    year = rep(c(2018, 2019, 2021, 2022, 2024), each = 2),
+    grade = rep(1:2, 5),
+    enrollment = c(100, 90, 100, 80, 100, 70, 100, 60, 100, 50)
+  )
+  expect_no_warning(
+    expect_warning(
+      r <- progression_ratios(history, method = "last"),
+      class = "enrollcast_warning_year_gaps"
+    )
+  )
+  expect_equal(r$ratio, 0.6)
+
+  history$enrollment[history$grade == 2 & history$year == 2022] <- NA
+  expect_warning(
+    expect_warning(
+      r <- progression_ratios(history, method = "last"),
+      class = "enrollcast_warning_year_gaps"
+    ),
+    class = "enrollcast_warning_last_fallback"
+  )
+  expect_equal(r$ratio, 0.8)
+  expect_snapshot(progression_ratios(history, method = "last"))
+})
+
+test_that("last names all affected grades in one warning", {
+  grades <- c("K", 1:12)
+  history <- data.frame(
+    year = rep(2020:2023, each = 13),
+    grade = factor(rep(grades, 4), levels = grades),
+    enrollment = c(rep(100, 13), rep(90, 13), rep(81, 13), rep(NA, 13))
+  )
+  # Grades 1 and 2 have no 2022 count either, so they fall back further.
+  history$enrollment[
+    history$grade %in% c("1", "2") & history$year == 2022
+  ] <- NA
+  expect_no_warning(
+    expect_warning(
+      r <- progression_ratios(history, method = "last"),
+      class = "enrollcast_warning_last_fallback"
+    )
+  )
+  expect_equal(r$ratio, rep(0.9, 12))
+  expect_snapshot(invisible(progression_ratios(history, method = "last")))
 })
 
 test_that("n_years must be a positive integer", {

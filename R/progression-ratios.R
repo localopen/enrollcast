@@ -275,7 +275,9 @@ check_n_years <- function(n_years, call = rlang::caller_env()) {
 #'     count for less than they do in the average. If any ratio is 0 and none is
 #'     infinite, the result is 0 and you get a warning.
 #'   - `"last"`: The most recent ratio available for each grade. Use it when the
-#'     latest year reflects a lasting change, such as a new school boundary.
+#'     latest year reflects a lasting change, such as a new school boundary. If
+#'     the latest transition has a missing or `NaN` ratio, an older ratio is used
+#'     and you get a warning.
 #'   - `"weighted"`: An average that uses your `weights`. Use it when some
 #'     transitions, such as recent ones, should count for more than others.
 #' @param n_years Optional. How many of the most recent transitions to use. A

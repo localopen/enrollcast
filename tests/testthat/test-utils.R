@@ -296,6 +296,58 @@ test_that("summarise_ratios last returns NA when all transitions are NA", {
   expect_identical(summarise_ratios(R, "last"), c("1" = NA_real_))
 })
 
+test_that("summarise_ratios last warns only where an older ratio is used", {
+  R <- rbind(
+    "1" = c(0.7, 0.8, NA),
+    "2" = c(0.7, NA, NaN),
+    "3" = c(0.7, NA, 0.9),
+    "4" = c(0.7, 0.8, Inf),
+    "5" = c(NaN, NA, NA),
+    "6" = c(0.7, Inf, NA),
+    "7" = c(0.7, 0.8, 0)
+  )
+  colnames(R) <- 2021:2023
+  warning <- expect_warning(
+    res <- summarise_ratios(R, "last", grade_order = c("K", 1:7)),
+    class = "enrollcast_warning_last_fallback"
+  )
+  expect_identical(
+    unname(res),
+    c(0.8, 0.7, 0.9, Inf, NA, Inf, 0)
+  )
+  expect_match(
+    conditionMessage(warning),
+    '2021 -> 2022 for "K -> 1" and "5 -> 6"',
+    fixed = TRUE
+  )
+  expect_match(
+    conditionMessage(warning),
+    '2020 -> 2021 for "1 -> 2"',
+    fixed = TRUE
+  )
+  expect_no_warning(summarise_ratios(R[c("3", "4", "5", "7"), ], "last"))
+})
+
+test_that("summarise_ratios last works without column names or grade order", {
+  R <- matrix(c(0.9, NA), nrow = 1)
+  expect_enrollcast_warning(
+    summarise_ratios(R, "last"),
+    class = "enrollcast_warning_last_fallback"
+  )
+  expect_no_warning(
+    expect_identical(summarise_ratios(R[, 2:1, drop = FALSE], "last"), 0.9)
+  )
+})
+
+test_that("summarise_ratios last shows braces in grade labels as they are", {
+  R <- matrix(c(0.9, NA), nrow = 1, dimnames = list("{1}", 2022:2023))
+  expect_warning(
+    summarise_ratios(R, "last", grade_order = c("{K}", "{1}")),
+    regexp = "\\{K\\} -> \\{1\\}",
+    class = "enrollcast_warning_last_fallback"
+  )
+})
+
 test_that("summarise_ratios weighted errors when weights are missing", {
   R <- matrix(c(0.95, 0.9), nrow = 1, dimnames = list("1", c("2022", "2023")))
   expect_enrollcast_error(

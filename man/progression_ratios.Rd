@@ -36,7 +36,9 @@ shouldn't affect the result much.
 count for less than they do in the average. If any ratio is 0 and none is
 infinite, the result is 0 and you get a warning.
 \item \code{"last"}: The most recent ratio available for each grade. Use it when the
-latest year reflects a lasting change, such as a new school boundary.
+latest year reflects a lasting change, such as a new school boundary. If
+the latest transition has a missing or \code{NaN} ratio, an older ratio is used
+and you get a warning.
 \item \code{"weighted"}: An average that uses your \code{weights}. Use it when some
 transitions, such as recent ones, should count for more than others.
 }}

@@ -131,6 +131,18 @@
       Error:
       ! `entry` values must be numeric, finite, and non-missing.
 
+# summarise_ratios last works without column names or grade order
+
+    Code
+      summarise_ratios(R, "last")
+    Condition
+      Warning:
+      The latest ratio (transition 2) is missing or NaN for 1 grade pair, so `method = "last"` used an older ratio.
+      ! Used transition 1 for "1".
+      i If you don't want to use an older ratio, set `n_years = 1` to get NA instead, or replace the ratio before projecting.
+    Output
+      [1] 0.9
+
 # summarise_ratios weighted errors when weights are missing
 
     Code
