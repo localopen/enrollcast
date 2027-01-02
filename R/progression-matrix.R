@@ -2,6 +2,9 @@
 chain_order <- function(from, to, call = rlang::caller_env()) {
   from <- as.character(from)
   to <- as.character(to)
+  # No `grade_order` can rescue a table that fails here: progression_matrix()
+  # accepts only a single chain, and a single chain has just one order. So the
+  # hints say how to fix the rows.
   if (anyDuplicated(from)) {
     ec_abort(
       c(
@@ -9,7 +12,14 @@ chain_order <- function(from, to, call = rlang::caller_env()) {
           "A grade feeds more than one grade in ",
           "{.arg ratios} (branching transitions)."
         ),
-        "i" = "Pass {.arg grade_order} explicitly."
+        "x" = paste0(
+          "Grade{?s} with more than one next grade: ",
+          "{.field {unique(from[duplicated(from)])}}."
+        ),
+        "i" = paste0(
+          "Fix the rows so that each grade feeds only the next grade up, in a ",
+          "single chain from the lowest grade to the highest."
+        )
       ),
       class = "enrollcast_error_branching_transitions",
       call = call
@@ -17,10 +27,37 @@ chain_order <- function(from, to, call = rlang::caller_env()) {
   }
   entry <- setdiff(from, to)
   if (length(entry) != 1) {
+    detail <- if (length(from) == 0) {
+      c(
+        "x" = "{.arg ratios} has no rows.",
+        "i" = paste0(
+          "Add a row for each grade and the next grade up, to form a single ",
+          "chain from the lowest grade to the highest."
+        )
+      )
+    } else if (length(entry) == 0) {
+      c(
+        "x" = "Every grade has a row feeding it, so none is the lowest.",
+        "i" = paste0(
+          "Remove or correct any row that leads back to the same grade or a ",
+          "lower one, so the rows form a single chain from the lowest grade to ",
+          "the highest."
+        )
+      )
+    } else {
+      c(
+        "x" = "Grades that no row feeds: {.field {entry}}.",
+        "i" = paste0(
+          "Only the lowest grade can have no row feeding it. Add missing rows ",
+          "or correct grade names so the rows form a single chain from the ",
+          "lowest grade to the highest."
+        )
+      )
+    }
     ec_abort(
       c(
         "Could not determine a unique entry grade from {.arg ratios}.",
-        "i" = "Pass {.arg grade_order} explicitly."
+        detail
       ),
       class = "enrollcast_error_ambiguous_entry",
       call = call
@@ -36,7 +73,11 @@ chain_order <- function(from, to, call = rlang::caller_env()) {
       ec_abort(
         c(
           "Cycle detected in grade transitions in {.arg ratios}.",
-          "i" = "Pass {.arg grade_order} explicitly."
+          "i" = paste0(
+            "Remove or correct the row that leads back to the same grade or a ",
+            "lower one, so the rows form a single chain from the lowest grade ",
+            "to the highest."
+          )
         ),
         class = "enrollcast_error_cyclic_transitions",
         call = call

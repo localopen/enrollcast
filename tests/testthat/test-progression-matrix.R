@@ -84,6 +84,49 @@ test_that("progression_matrix errors on ambiguous entry grade", {
   )
 })
 
+test_that("progression_matrix errors when no grade is the lowest", {
+  cycle <- data.frame(
+    grade_from = c("K", "1", "2"),
+    grade_to = c("1", "2", "K"),
+    ratio = c(0.9, 0.9, 0.9)
+  )
+  expect_enrollcast_error(
+    progression_matrix(cycle),
+    class = "enrollcast_error_ambiguous_entry"
+  )
+  expect_enrollcast_error(
+    progression_matrix(cycle[0, ]),
+    class = "enrollcast_error_ambiguous_entry"
+  )
+})
+
+test_that("grade_order can't rescue ratios that aren't a single chain", {
+  expect_rejected <- function(from, to, class) {
+    ratios <- data.frame(grade_from = from, grade_to = to, ratio = 0.9)
+    grade_order <- c("K", "1", "2", "3")[seq_along(unique(c(from, to)))]
+    expect_error(
+      progression_matrix(ratios, grade_order = grade_order),
+      class = class
+    )
+  }
+  # Branching, cyclic, and disconnected.
+  expect_rejected(
+    from = c("K", "K"),
+    to = c("1", "2"),
+    class = "enrollcast_error_nonadjacent_transition"
+  )
+  expect_rejected(
+    from = c("K", "1", "2"),
+    to = c("1", "2", "K"),
+    class = "enrollcast_error_nonadjacent_transition"
+  )
+  expect_rejected(
+    from = c("K", "2"),
+    to = c("1", "3"),
+    class = "enrollcast_error_missing_ratio"
+  )
+})
+
 test_that("progression_matrix errors on duplicate feeding ratios", {
   r <- data.frame(
     grade_from = c("K", "K", "1"),

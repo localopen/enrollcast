@@ -22,6 +22,8 @@
 * When a grade with no students makes a ratio infinite or `NaN`,
   `progression_ratios()` now names the grades and years in its warning and
   suggests what to do. Its help explains how each `method` treats these ratios.
+* Errors for `ratios` rows that don't form a single chain of grades now say how
+  to fix the rows. They used to suggest `grade_order`, which can't fix them.
 
 # enrollcast 0.2.0
 

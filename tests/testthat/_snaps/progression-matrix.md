@@ -44,7 +44,28 @@
     Condition
       Error in `progression_matrix()`:
       ! Could not determine a unique entry grade from `ratios`.
-      i Pass `grade_order` explicitly.
+      x Grades that no row feeds: K and 9.
+      i Only the lowest grade can have no row feeding it. Add missing rows or correct grade names so the rows form a single chain from the lowest grade to the highest.
+
+# progression_matrix errors when no grade is the lowest
+
+    Code
+      progression_matrix(cycle)
+    Condition
+      Error in `progression_matrix()`:
+      ! Could not determine a unique entry grade from `ratios`.
+      x Every grade has a row feeding it, so none is the lowest.
+      i Remove or correct any row that leads back to the same grade or a lower one, so the rows form a single chain from the lowest grade to the highest.
+
+---
+
+    Code
+      progression_matrix(cycle[0, ])
+    Condition
+      Error in `progression_matrix()`:
+      ! Could not determine a unique entry grade from `ratios`.
+      x `ratios` has no rows.
+      i Add a row for each grade and the next grade up, to form a single chain from the lowest grade to the highest.
 
 # progression_matrix errors on duplicate feeding ratios
 
@@ -176,7 +197,8 @@
     Condition
       Error:
       ! A grade feeds more than one grade in `ratios` (branching transitions).
-      i Pass `grade_order` explicitly.
+      x Grade with more than one next grade: K.
+      i Fix the rows so that each grade feeds only the next grade up, in a single chain from the lowest grade to the highest.
 
 # chain_order reports cyclic transitions
 
@@ -185,5 +207,5 @@
     Condition
       Error:
       ! Cycle detected in grade transitions in `ratios`.
-      i Pass `grade_order` explicitly.
+      i Remove or correct the row that leads back to the same grade or a lower one, so the rows form a single chain from the lowest grade to the highest.
 
