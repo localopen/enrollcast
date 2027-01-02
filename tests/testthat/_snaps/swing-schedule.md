@@ -102,6 +102,36 @@
       Error in `swing_schedule()`:
       ! `recovery` totals must be finite, non-missing, and non-negative.
 
+# multiplier-like recovery values warn and keep the schedule
+
+    Code
+      swing_schedule(fixture_ratios(), horizon = 3, swing_years = 1, recovery = c(
+        1.05, 1.05), entry = rep(90, 3))[[3]]$total
+    Condition
+      Warning:
+      `recovery` may contain multipliers instead of yearly school totals.
+      ! Every value is below 5: 1.05 and 1.05.
+      i To convert year-over-year multipliers to totals, use `sum(base) * cumprod(multipliers)`, where `base` is the enrollment you pass to `project_enrollment()`.
+      i `vignette("swing-schedules")` has an example.
+      i If these are the totals you expect, ignore this warning.
+    Output
+      [1] 1.05
+
+---
+
+    Code
+      swing_schedule(fixture_ratios(), horizon = 12, swing_years = 0, recovery = 1 +
+        (1:12) / 100, entry = rep(90, 12))[[12]]$total
+    Condition
+      Warning:
+      `recovery` may contain multipliers instead of yearly school totals.
+      ! Every value is below 5: 1.01, 1.02, 1.03, ..., 1.11, and 1.12.
+      i To convert year-over-year multipliers to totals, use `sum(base) * cumprod(multipliers)`, where `base` is the enrollment you pass to `project_enrollment()`.
+      i `vignette("swing-schedules")` has an example.
+      i If these are the totals you expect, ignore this warning.
+    Output
+      [1] 1.12
+
 # per-year ratios require one valid table or matrix per year
 
     Code
