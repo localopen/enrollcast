@@ -596,6 +596,32 @@ test_that("n_years isn't suggested if it would leave a grade with no ratio", {
   expect_no_match(conditionMessage(w), "n_years")
 })
 
+test_that("n_years is suggested only if every pair with a ratio keeps one", {
+  suggested <- function(ratio_matrix) {
+    dimnames(ratio_matrix) <- list(
+      seq_len(nrow(ratio_matrix)),
+      2020 + seq_len(ncol(ratio_matrix))
+    )
+    w <- expect_warning(
+      warn_undefined_ratios(ratio_matrix, 0:nrow(ratio_matrix)),
+      class = "enrollcast_warning_undefined_ratios"
+    )
+    found <- regmatches(
+      conditionMessage(w),
+      regexpr("n_years = [0-9]+", conditionMessage(w))
+    )
+    if (length(found) == 0) "none" else found
+  }
+  # One of two pairs would lose its only ratio.
+  expect_identical(suggested(rbind(c(Inf, 1), c(1, NA))), "none")
+  expect_identical(suggested(rbind(c(Inf, NA), c(1, 1))), "none")
+  # A pair that never had a ratio has nothing to lose.
+  expect_identical(suggested(rbind(c(Inf, 1), c(NA, NA))), "n_years = 1")
+  # Any later transition will do, not only the latest.
+  expect_identical(suggested(rbind(c(Inf, 1, 1), c(1, 1, NA))), "n_years = 2")
+  expect_identical(suggested(matrix(NaN, 1, 1)), "none")
+})
+
 test_that("the n_years advice mentions weights only for the weighted method", {
   fx <- enrollcast_fixture()
   fx$enrollment[fx$grade == "K" & fx$year == 2021] <- 0

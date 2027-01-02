@@ -273,7 +273,7 @@ warn_undefined_ratios <- function(
   }
 
   # n_years keeps the newest transitions, so it only helps if some of them come
-  # after every undefined ratio, and if they leave no grade without a ratio.
+  # after every undefined ratio, and if every grade pair with a ratio keeps one.
   n_later <- ncol(ratio_matrix) - max(cells[, "col"])
   is_later <- seq_len(ncol(ratio_matrix)) > max(cells[, "col"])
   observed <- !is.na(ratio_matrix)

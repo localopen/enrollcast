@@ -161,10 +161,10 @@ warn_last_fallback <- function(R, grade_pairs) {
           "before projecting."
         ),
         "i" = paste0(
-          "Or set {.code n_years = 1} to get {.val {NA}}. A projection is then ",
-          "{.val {NA}} for {cli::qty(length(fallback))}",
-          "{?that grade/those grades} in the first year, and for every grade ",
-          "except the lowest after that."
+          "Or set {.code n_years = 1} to get {.val {NA}}. A projection from ",
+          "{.arg ratios} is then {.val {NA}} for the higher grade in ",
+          "{cli::qty(length(fallback))}{?that pair/those pairs} in the first ",
+          "year, and for every grade except the lowest after that."
         )
       ),
       class = "enrollcast_warning_last_fallback"
