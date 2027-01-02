@@ -152,7 +152,7 @@ swing_matrices <- function(
 #' coming back to the school. In that case, supply `ratios` as a list and use
 #' typical ratios for the years after recovery.
 #'
-#' To update code written for enrollcast 0.1.0, see `vignette("enrollcast")`.
+#' To update code written for enrollcast 0.1.0, see `vignette("swing-schedules")`.
 #'
 #' @inheritParams project_enrollment
 #' @inheritParams progression_matrix

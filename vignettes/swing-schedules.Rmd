@@ -1,0 +1,165 @@
+---
+title: "Swing schedules"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Swing schedules}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r, include = FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>")
+```
+
+```{r setup}
+library(enrollcast)
+```
+
+For the basic projection workflow, see [Get started with enrollcast](enrollcast.html)
+(`vignette("enrollcast")`).
+
+## Modeling a temporary school move
+
+When a school is modernized, it may move to temporary space (a "swing"). It
+usually loses students during the move and regains them after it returns.
+`swing_schedule()` models this in three stages:
+
+1. **Swing years:** total enrollment stays at the base-year total.
+2. **Recovery years:** total enrollment matches the targets you supply.
+3. **Later years:** enrollment follows the ratios and your entry numbers, with
+   no target.
+
+In every stage, students move up a grade each year and a new entry class
+arrives. In swing and recovery years, all grades are then scaled up or down by
+the same percentage so that they add up to that year's total.
+
+Use enrollment in the year the school moves out, after any loss from the
+move, as the base. This example uses illustrative progression ratios:
+
+```{r}
+ratios <- progression_ratios(
+  data.frame(
+    year = rep(2021:2022, each = 3),
+    grade = rep(c("K", "1", "2"), 2),
+    enrollment = c(110, 95, 88, 120, 99, 91)
+  ),
+  grade_order = c("K", "1", "2")
+)
+base_at_move <- c(K = 80, `1` = 66, `2` = 60)
+schedule <- swing_schedule(
+  ratios,
+  horizon = 6,
+  swing_years = 2,
+  recovery = c(225, 245, 260),
+  entry = rep(90, 6)
+)
+recovered <- project_enrollment(
+  base_at_move,
+  schedule = schedule,
+  start_year = 2023
+)
+recovered
+tapply(recovered$enrollment, recovered$year, sum)
+```
+
+The totals for the first two years equal the base-year total, 206. The next
+three match the recovery targets: 225, 245, and 260. In the sixth year (2029),
+no target applies: students advance from the scaled 2028 grades at the
+progression ratios, kindergarten is the supplied entry value of 90, and total
+enrollment is 255.95.
+
+Keep these points in mind:
+
+- **Targets aren't checked for realism.** `enrollcast` checks that recovery
+  targets are finite, non-missing, non-negative numbers, then scales the
+  grades to match them even if those totals aren't realistic for your school.
+- **Entry numbers are scaled too.** In swing and recovery years, the entry
+  grade in the output will usually differ from the number you supplied. In
+  later years, it is exactly the number you supplied.
+- **Totals can shift after recovery.** The scaled grades are the starting point
+  for the next year. If your last target is much higher or lower than the
+  ratios and entry numbers support, later totals will move away from it.
+- **Ratios from recovery years can be too high.** They include students coming
+  back to the school, which won't continue. If your ratios come from those
+  years, use typical ratios for the years after recovery. The next section
+  shows how to change ratios by year.
+
+### Changing ratios and opening grades
+
+To use different ratios in different years, give `ratios` a list with one
+ratios table or projection matrix for each projected year. Every one must cover
+the same grades in the same order, including grades that haven't opened yet.
+
+To keep a grade closed, set its row in the matrix to zero. In the year it
+opens, use a matrix that has its ratio. To keep the entry grade closed, set its
+`entry` value to zero.
+
+Recovery targets are for the whole school, so set each one to cover only the
+grades open that year.
+
+In this example, grade 2 is closed for two years and opens in the third:
+
+```{r}
+m <- progression_matrix(ratios)
+closed <- m
+closed["2", ] <- 0
+opening <- swing_schedule(
+  ratios = list(closed, closed, m, m),
+  horizon = 4,
+  swing_years = 1,
+  recovery = c(165, 235),
+  entry = rep(90, 4)
+)
+project_enrollment(c(K = 80, `1` = 66, `2` = 0), schedule = opening)
+```
+
+### Building your own schedule
+
+`swing_schedule()` returns a list with one step for each projected year. You
+can also build this list yourself and pass it to `project_enrollment()`. Each
+step is `list(matrix = m, entry = value)`. To scale a year's grades to a total,
+add `total`: use a number, or `"base"` for the base-year total.
+
+For the full rules, including how missing values and totals of zero are
+handled, see the Schedules section of `?project_enrollment`.
+
+### Updating code written for enrollcast 0.1.0
+
+In enrollcast 0.1.0, students didn't move up a grade during swing and recovery
+years, `recovery` took multipliers (a vector or a grade-by-year matrix)
+instead of annual totals, and `entry` applied only to the normal years after
+recovery. When there were no normal years, `entry` had to be empty. In this
+six-year example (two swing years and three recovery years), only the sixth
+year took an entry value:
+
+```{r, eval = FALSE}
+# 0.1.0: recovery as year-over-year multipliers; entry only after recovery
+swing_schedule(
+  ratios,
+  horizon = 6,
+  swing_years = 2,
+  recovery = c(1.09, 1.09, 1.06),
+  entry = 90
+)
+```
+
+Starting in 0.2.0, `recovery` no longer accepts a grade-by-year matrix of
+multipliers. Multiply the post-move total by the cumulative recovery
+multipliers to get annual targets, and supply `entry` for every projected year
+(including swing and recovery years):
+
+```{r}
+targets <- sum(base_at_move) * cumprod(c(1.09, 1.09, 1.06))
+updated_schedule <- swing_schedule(
+  ratios,
+  horizon = 6,
+  swing_years = 2,
+  recovery = targets,
+  entry = rep(90, 6)
+)
+```
+
+The results won't match 0.1.0 exactly. Totals for the swing and recovery years
+are the same, but enrollment in each grade differs because students now move up
+a grade in those years. Totals after recovery can differ too. In this example,
+the sixth-year total is 255.7, compared with 260.3 in 0.1.0.

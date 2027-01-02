@@ -28,3 +28,4 @@
 ^CRAN-SUBMISSION$
 ^\.agents$
 ^skills-lock.json$
+^\.pi$

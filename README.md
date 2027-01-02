@@ -138,7 +138,7 @@ projections$North
 - `vignette("enrollcast")` explains each step and shows how to check a
   projection against past enrollment.
 - `swing_schedule()` models enrollment when a school moves to temporary
-  space and then recovers. The vignette has an example, and
-  `?swing_schedule` explains the arguments.
+  space and then recovers. `vignette("swing-schedules")` has examples,
+  and `?swing_schedule` explains the arguments.
 
 **Acknowledgments:** Hex logo by Adam Higerd.
