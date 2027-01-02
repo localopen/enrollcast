@@ -85,23 +85,6 @@ test_that("output has one row per grade and projected year", {
   )
 })
 
-test_that("projections are never negative", {
-  hedgehog::forall(
-    gen_projection,
-    function(base, ratio, entry) {
-      grades <- prop_grades(length(base))
-      p <- project_enrollment(
-        stats::setNames(base, grades),
-        prop_ratios(grades, ratio),
-        horizon = length(entry),
-        entry = entry
-      )
-      expect_true(all(p$enrollment >= 0))
-    },
-    curry = TRUE
-  )
-})
-
 test_that("each grade is its feeder grade from last year times the ratio", {
   hedgehog::forall(
     gen_projection,

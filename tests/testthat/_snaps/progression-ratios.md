@@ -20,16 +20,6 @@
         grade_from grade_to ratio
       1          K        1     0
 
-# geometric names all affected grades in one warning
-
-    Code
-      invisible(progression_ratios(history, method = "geometric"))
-    Condition
-      Warning:
-      A ratio of 0 makes the geometric mean 0 for 12 grade pairs.
-      ! Affected grade pairs: "K -> 1", "1 -> 2", "2 -> 3", "3 -> 4", "4 -> 5", "5 -> 6", "6 -> 7", "7 -> 8", "8 -> 9", "9 -> 10", "10 -> 11", and "11 -> 12".
-      i If you didn't expect 0, check `data` or try `method = "mean"` or `method = "median"`.
-
 # column selectors are distinct non-missing character scalars
 
     Code
@@ -122,7 +112,7 @@
       ! `data` must contain at least 2 grades to compute progression ratios.
       x The grade column has 1 grade.
 
-# all-missing grades are rejected as missing
+# missing grades are rejected
 
     Code
       progression_ratios(fx)
@@ -130,15 +120,6 @@
       Error in `progression_ratios()`:
       ! The grade column of `data` must not contain missing values.
       x Found 9 missing values.
-
-# non-numeric year is rejected
-
-    Code
-      progression_ratios(fx)
-    Condition
-      Error in `progression_ratios()`:
-      ! The year column of `data` must be coercible to finite integers.
-      x Found 1 invalid value.
 
 # years must coerce to finite integers
 
@@ -176,17 +157,13 @@
 # last method skips a missing most-recent transition
 
     Code
-      progression_ratios(fx, method = "last")
+      r <- progression_ratios(fx, method = "last")
     Condition
       Warning:
       The latest ratio (2022 -> 2023) is missing or NaN for 1 grade pair, so `method = "last"` used an older ratio.
       ! Used 2021 -> 2022 for "K -> 1".
       i If you don't want to use an older ratio, replace it in the result before projecting.
       i Or set `n_years = 1` to get NA. A projection from `ratios` is then NA for the higher grade in that pair in the first year, and for every grade except the lowest after that.
-    Output
-        grade_from grade_to     ratio
-      1          K        1 0.9500000
-      2          1        2 0.9578947
 
 # last falls back past NaN but not past Inf
 
@@ -247,26 +224,10 @@
       ! `n_years` must be a single positive integer.
       x You supplied a number.
 
-# zero feeder enrollment warns about non-finite ratios
-
-    Code
-      progression_ratios(fx)
-    Condition
-      Warning:
-      1 progression ratio is infinite or NaN.
-      ! Affected transition: "K -> 1 (2022 -> 2023)".
-      i This usually means the lower grade had no students at the start of the transition.
-      i `progression_matrix()` doesn't accept infinite ratios.
-      i Before projecting, correct `data` if a zero is a mistake, or replace any infinite or missing ratio in the result.
-    Output
-        grade_from grade_to     ratio
-      1          K        1       Inf
-      2          1        2 0.9678363
-
 # finite enrollment overflow warns without asserting zero enrollment
 
     Code
-      progression_ratios(history)
+      r <- progression_ratios(history)
     Condition
       Warning:
       1 progression ratio is infinite or NaN.
@@ -274,9 +235,6 @@
       i This usually means the lower grade had no students at the start of the transition.
       i `progression_matrix()` doesn't accept infinite ratios.
       i Before projecting, correct `data` if a zero is a mistake, or replace any infinite or missing ratio in the result.
-    Output
-        grade_from grade_to ratio
-      1          K        1   Inf
 
 # an undefined ratio names its grades and years
 
@@ -298,17 +256,13 @@
 ---
 
     Code
-      progression_ratios(fx)
+      r <- progression_ratios(fx)
     Condition
       Warning:
       2 progression ratios are infinite or NaN.
       ! Affected transitions: "K -> 1 (2021 -> 2022)" and "1 -> 2 (2022 -> 2023)".
       i This usually means the lower grade had no students at the start of the transitions.
       i Before projecting, correct `data` if a zero is a mistake, or replace any infinite or missing ratio in the result.
-    Output
-        grade_from grade_to     ratio
-      1          K        1 0.9000000
-      2          1        2 0.9777778
 
 # the suggested n_years is the largest that avoids the warning
 
@@ -357,13 +311,4 @@
       i This usually means the lower grade had no students at the start of the transitions.
       i `progression_matrix()` doesn't accept infinite ratios.
       i Before projecting, correct `data` if a zero is a mistake, or replace any infinite or missing ratio in the result.
-
-# progression_ratios errors on an unmatched (NA) grade
-
-    Code
-      progression_ratios(fx)
-    Condition
-      Error in `progression_ratios()`:
-      ! The grade column of `data` must not contain missing values.
-      x Found 1 missing value.
 

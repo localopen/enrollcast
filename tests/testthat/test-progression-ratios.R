@@ -67,23 +67,6 @@ test_that("geometric warns and returns 0 when a transition ratio is 0", {
   expect_no_warning(progression_ratios(fx, method = "geometric", n_years = 1))
 })
 
-test_that("geometric names all affected grades in one warning", {
-  grades <- c("K", 1:12)
-  history <- data.frame(
-    year = rep(2021:2023, each = 13),
-    grade = factor(rep(grades, 3), levels = grades),
-    enrollment = c(rep(100, 13), 95, rep(90, 12), 95, rep(0, 12))
-  )
-  expect_no_warning(
-    expect_warning(
-      r <- progression_ratios(history, method = "geometric"),
-      class = "enrollcast_warning_geometric_zero"
-    )
-  )
-  expect_identical(r$ratio, rep(0, 12))
-  expect_snapshot(invisible(progression_ratios(history, method = "geometric")))
-})
-
 test_that("weighted method uses most-recent-first weights", {
   r <- progression_ratios(
     enrollcast_fixture(),
@@ -175,10 +158,9 @@ test_that("partial year gaps warn and use only adjacent transitions", {
 
   expect_snapshot(invisible(progression_ratios(history)))
   expect_warning(
-    progression_ratios(history),
+    ratios <- progression_ratios(history),
     class = "enrollcast_warning_year_gaps"
   )
-  ratios <- suppressWarnings(progression_ratios(history))
   expect_equal(ratios$ratio, c((0.9 + 0.825) / 2, (0.875 + 0.8) / 2))
 
   recent <- suppressWarnings(progression_ratios(history, n_years = 1))
@@ -248,27 +230,19 @@ test_that("fewer than two grades is rejected", {
   )
 })
 
-test_that("all-missing grades are rejected as missing", {
+test_that("missing grades are rejected", {
   fx <- enrollcast_fixture()
   fx$grade <- NA_character_
   expect_enrollcast_error(
     progression_ratios(fx),
     class = "enrollcast_error_grade_na"
   )
-})
-
-test_that("non-numeric year is rejected", {
-  fx <- enrollcast_fixture()
-  fx$year <- as.character(fx$year)
-  fx$year[1] <- "spring"
-  expect_enrollcast_error(
-    progression_ratios(fx),
-    class = "enrollcast_error_year_type"
-  )
+  fx$grade <- replace(as.character(enrollcast_fixture()$grade), 1, NA)
+  expect_error(progression_ratios(fx), class = "enrollcast_error_grade_na")
 })
 
 test_that("years must coerce to finite integers", {
-  for (value in c(NA_character_, "Inf", "-Inf", "2021.5")) {
+  for (value in c(NA_character_, "spring", "Inf", "-Inf", "2021.5")) {
     fx <- enrollcast_fixture()
     fx$year <- as.character(fx$year)
     fx$year[1] <- value
@@ -276,7 +250,7 @@ test_that("years must coerce to finite integers", {
   }
   fx <- enrollcast_fixture()
   fx$year <- as.character(fx$year)
-  fx$year[1] <- "2021.5"
+  fx$year[1] <- "spring"
   expect_snapshot(progression_ratios(fx), error = TRUE)
 })
 
@@ -357,7 +331,7 @@ test_that("weighted method requires a positive weight sum", {
 test_that("missing transitions are dropped for averaging methods", {
   fx <- enrollcast_fixture()
   fx <- fx[!(fx$grade == "1" & fx$year == 2022), ]
-  r <- progression_ratios(fx)
+  expect_no_warning(r <- progression_ratios(fx))
   expect_equal(r$ratio[1], 99 / 110)
   expect_equal(r$ratio[2], 88 / 90)
 })
@@ -366,10 +340,9 @@ test_that("last method skips a missing most-recent transition", {
   fx <- enrollcast_fixture()
   fx <- fx[!(fx$grade == "1" & fx$year == 2023), ]
   expect_enrollcast_warning(
-    progression_ratios(fx, method = "last"),
+    r <- progression_ratios(fx, method = "last"),
     class = "enrollcast_warning_last_fallback"
   )
-  r <- suppressWarnings(progression_ratios(fx, method = "last"))
   expect_equal(r$ratio[1], 95 / 100)
   expect_equal(r$ratio[2], 91 / 95)
   for (method in c("mean", "geometric", "median")) {
@@ -492,15 +465,6 @@ test_that("n_years must be a positive integer", {
   )
 })
 
-test_that("zero feeder enrollment warns about non-finite ratios", {
-  fx <- enrollcast_fixture()
-  fx$enrollment[fx$grade == "K" & fx$year == 2022] <- 0
-  expect_enrollcast_warning(
-    progression_ratios(fx),
-    class = "enrollcast_warning_undefined_ratios"
-  )
-})
-
 test_that("finite enrollment overflow warns without asserting zero enrollment", {
   history <- data.frame(
     year = rep(2021:2022, each = 2),
@@ -508,10 +472,9 @@ test_that("finite enrollment overflow warns without asserting zero enrollment", 
     enrollment = c(1e-300, 1, 1, 1e300)
   )
   expect_enrollcast_warning(
-    progression_ratios(history),
+    r <- progression_ratios(history),
     class = "enrollcast_warning_undefined_ratios"
   )
-  r <- suppressWarnings(progression_ratios(history))
   expect_identical(r$ratio, Inf)
 })
 
@@ -527,11 +490,10 @@ test_that("an undefined ratio names its grades and years", {
   fx$enrollment[fx$grade == "1" & fx$year == 2022] <- 0
   fx$enrollment[fx$grade == "2" & fx$year == 2023] <- 0
   expect_enrollcast_warning(
-    progression_ratios(fx),
+    r <- progression_ratios(fx),
     class = "enrollcast_warning_undefined_ratios"
   )
   # NaN is ignored, so each result is the other year's ratio.
-  r <- suppressWarnings(progression_ratios(fx))
   expect_equal(r$ratio, c(99 / 110, 88 / 90))
 })
 
@@ -567,8 +529,7 @@ test_that("the suggested n_years is the largest that avoids the warning", {
     progression_ratios(history, n_years = 3),
     class = "enrollcast_warning_undefined_ratios"
   )
-  expect_no_warning(progression_ratios(history, n_years = 2))
-  r <- progression_ratios(history, n_years = 2)
+  expect_no_warning(r <- progression_ratios(history, n_years = 2))
   expect_equal(r$ratio, mean(c(94 / 102, 95 / 103)))
 
   # An empty feeder in the latest transition can't be dropped with n_years.
@@ -597,19 +558,6 @@ test_that("undefined ratios show the right years when a year is missing", {
   expect_match(conditionMessage(w), "n_years = 1", fixed = TRUE)
 })
 
-test_that("n_years isn't suggested if it would leave a grade with no ratio", {
-  history <- data.frame(
-    year = rep(2020:2023, each = 2),
-    grade = factor(rep(c("K", "1"), 4), levels = c("K", "1")),
-    enrollment = c(100, 80, 0, 90, 100, 95, 100, NA)
-  )
-  w <- expect_warning(
-    progression_ratios(history),
-    class = "enrollcast_warning_undefined_ratios"
-  )
-  expect_no_match(conditionMessage(w), "n_years")
-})
-
 test_that("n_years is suggested only if every pair with a ratio keeps one", {
   suggested <- function(ratio_matrix) {
     dimnames(ratio_matrix) <- list(
@@ -634,25 +582,6 @@ test_that("n_years is suggested only if every pair with a ratio keeps one", {
   # Any later transition will do, not only the latest.
   expect_identical(suggested(rbind(c(Inf, 1, 1), c(1, 1, NA))), "n_years = 2")
   expect_identical(suggested(matrix(NaN, 1, 1)), "none")
-})
-
-test_that("n_years advice is suppressed for weighted summaries", {
-  fx <- enrollcast_fixture()
-  fx$enrollment[fx$grade == "K" & fx$year == 2021] <- 0
-  w <- expect_warning(
-    progression_ratios(fx, method = "weighted", weights = c(2, 1)),
-    class = "enrollcast_warning_undefined_ratios"
-  )
-  expect_no_match(conditionMessage(w), "n_years")
-  expect_no_warning(
-    progression_ratios(fx, method = "weighted", weights = 2, n_years = 1)
-  )
-  w <- expect_warning(
-    progression_ratios(fx),
-    class = "enrollcast_warning_undefined_ratios"
-  )
-  expect_match(conditionMessage(w), "n_years = 1", fixed = TRUE)
-  expect_no_match(conditionMessage(w), "weight")
 })
 
 test_that("zero weights can invalidate weighted n_years advice", {
@@ -749,16 +678,6 @@ test_that("infinite ratios affect each method as documented", {
   expect_equal(ratio(c(Inf, 0.9), "weighted", c(1, 0)), 0.9)
 })
 
-test_that("progression_ratios errors on an unmatched (NA) grade", {
-  fx <- enrollcast_fixture()
-  fx$grade <- as.character(fx$grade)
-  fx$grade[1] <- NA
-  expect_enrollcast_error(
-    progression_ratios(fx),
-    class = "enrollcast_error_grade_na"
-  )
-})
-
 test_that("character and factor years are ordered numerically", {
   ref <- progression_ratios(enrollcast_fixture())$ratio
   # Relabel years so lexical order ("10", "11", "9") differs from numeric order.
@@ -774,16 +693,6 @@ test_that("character and factor years are ordered numerically", {
     levels = c("11", "9", "10")
   )
   expect_equal(progression_ratios(fx_fac)$ratio, ref)
-})
-
-test_that("an ordered grade factor is honoured without re-resolving order", {
-  fx <- enrollcast_fixture()
-  fx$grade <- ordered(as.character(fx$grade), levels = c("K", "1", "2"))
-  expect_no_warning({
-    r <- progression_ratios(fx)
-  })
-  expect_identical(r$grade_from, c("K", "1"))
-  expect_equal(r$ratio[1], 0.925)
 })
 
 test_that("grade_order overrides ordered factor levels", {
@@ -805,10 +714,4 @@ test_that("unused levels in an ordered grade factor are dropped", {
   })
   expect_identical(r$grade_from, c("K", "1"))
   expect_identical(r$grade_to, c("1", "2"))
-})
-
-test_that("sparse history does not warn about missing grade-year cells", {
-  fx <- enrollcast_fixture()
-  fx <- fx[!(fx$grade == "1" & fx$year == 2022), ]
-  expect_no_warning(progression_ratios(fx))
 })

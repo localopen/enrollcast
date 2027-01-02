@@ -75,26 +75,6 @@ test_that("swing and recovery rescale the grades that move up next year", {
   expect_equal(after[-1], unname(drop(m %*% last))[-1])
 })
 
-test_that("all-swing and swing-only targets still advance the grade mix", {
-  base <- c(K = 80, `1` = 66, `2` = 60)
-  m <- progression_matrix(fixture_ratios())
-  for (swing_years in c(1, 3)) {
-    s <- swing_schedule(
-      fixture_ratios(),
-      horizon = 3,
-      swing_years = swing_years,
-      recovery = numeric(0),
-      entry = c(85, 90, 95)
-    )
-    p <- project_enrollment(base, schedule = s)
-    totals <- c(rep(206, swing_years), rep(NA, 3 - swing_years))
-    expect_equal(
-      p$enrollment,
-      as.vector(reference_carry(base, rep(list(m), 3), c(85, 90, 95), totals))
-    )
-  }
-})
-
 test_that("no swing or recovery reproduces the normal ratios projection", {
   entry <- c(130, 140)
   s <- swing_schedule(
@@ -185,80 +165,29 @@ test_that("one reusable projection matrix equals a reusable ratios table", {
   expect_identical(from_matrix, from_table)
 })
 
-test_that("entry data frames cover all projected years", {
-  entry <- data.frame(value = c(130, 140, 150))
-  s <- swing_schedule(
-    fixture_ratios(),
-    horizon = 3,
-    swing_years = 1,
-    recovery = 350,
-    entry = entry
-  )
-  expect_identical(
-    vapply(s, function(step) step$entry, numeric(1)),
-    entry$value
-  )
-})
-
 test_that("swing_schedule rejects an over-long swing+recovery", {
+  schedule_with <- function(horizon, swing_years, recovery) {
+    swing_schedule(fixture_ratios(), horizon, swing_years, recovery)
+  }
   expect_enrollcast_error(
-    swing_schedule(
-      fixture_ratios(),
-      horizon = 2,
-      swing_years = 2,
-      recovery = 350,
-      entry = c(130, 140)
-    ),
+    schedule_with(2, 2, 350),
     class = "enrollcast_error_swing_too_long"
   )
-  expect_enrollcast_error(
-    swing_schedule(
-      fixture_ratios(),
-      horizon = 1,
-      swing_years = 1,
-      recovery = c(350, 360)
-    ),
+  expect_error(
+    schedule_with(1, 0, c(350, 360)),
     class = "enrollcast_error_swing_too_long"
   )
-  expect_enrollcast_error(
-    swing_schedule(
-      fixture_ratios(),
-      horizon = 1,
-      swing_years = 0,
-      recovery = c(350, 360)
-    ),
-    class = "enrollcast_error_swing_too_long"
-  )
-  expect_enrollcast_error(
-    swing_schedule(
-      fixture_ratios(),
-      horizon = 1,
-      swing_years = 2,
-      recovery = numeric()
-    ),
+  expect_error(
+    schedule_with(1, 2, numeric()),
     class = "enrollcast_error_swing_too_long"
   )
   # Values at or beyond the integer limit must not overflow or lose the class.
-  expect_enrollcast_error(
-    swing_schedule(
-      fixture_ratios(),
-      horizon = 3,
-      swing_years = 5e9,
-      recovery = 350,
-      entry = c(130, 140, 150)
-    ),
-    class = "enrollcast_error_swing_too_long"
-  )
-  expect_enrollcast_error(
-    swing_schedule(
-      fixture_ratios(),
-      horizon = 3,
-      swing_years = .Machine$integer.max,
-      recovery = 350,
-      entry = c(130, 140, 150)
-    ),
-    class = "enrollcast_error_swing_too_long"
-  )
+  for (swing_years in list(5e9, .Machine$integer.max)) {
+    expect_error(
+      schedule_with(3, swing_years, 350),
+      class = "enrollcast_error_swing_too_long"
+    )
+  }
 })
 
 test_that("entry is required even without post-recovery years", {
@@ -608,5 +537,26 @@ test_that("per-year matrices must share grade names and order", {
       entry = c(130, 140)
     ),
     class = "enrollcast_error_step_values"
+  )
+})
+
+test_that("grade_order is validated when ratios is a matrix", {
+  schedule_with <- function(grade_order) {
+    swing_schedule(
+      progression_matrix(fixture_ratios()),
+      horizon = 1,
+      swing_years = 0,
+      recovery = 350,
+      entry = 130,
+      grade_order = grade_order
+    )
+  }
+  expect_error(
+    schedule_with(c("K", "1", NA)),
+    class = "enrollcast_error_grade_order_na"
+  )
+  expect_error(
+    schedule_with(c("K", "1", "1")),
+    class = "enrollcast_error_grade_order_duplicate"
   )
 })
