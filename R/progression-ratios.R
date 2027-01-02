@@ -240,6 +240,74 @@ check_n_years <- function(n_years, call = rlang::caller_env()) {
   }
 }
 
+# Warn when a transition ratio is Inf or NaN, naming the grades and years.
+# `ratio_matrix` comes from transition_ratios(): one row per grade above the
+# lowest in `grade_order`, and one column per destination year, oldest first.
+warn_undefined_ratios <- function(ratio_matrix, grade_order) {
+  undefined <- is.infinite(ratio_matrix) | is.nan(ratio_matrix)
+  if (!any(undefined)) {
+    return(invisible(ratio_matrix))
+  }
+
+  # List transitions by grade, then year, to match the rows of the result.
+  cells <- which(undefined, arr.ind = TRUE)
+  cells <- cells[order(cells[, "row"], cells[, "col"]), , drop = FALSE]
+  # Only adjacent years form a transition, so the source is one year earlier.
+  to_year <- as.numeric(colnames(ratio_matrix))[cells[, "col"]]
+  transitions <- paste0(
+    grade_order[cells[, "row"]],
+    " -> ",
+    grade_order[cells[, "row"] + 1L],
+    " (",
+    to_year - 1,
+    " -> ",
+    to_year,
+    ")"
+  )
+
+  max_shown <- 5L
+  n_hidden <- max(0L, length(transitions) - max_shown)
+  shown <- transitions[seq_len(length(transitions) - n_hidden)]
+  if (n_hidden > 0) {
+    # "and" belongs before the count of hidden transitions, not the last label.
+    shown <- cli::cli_vec(shown, list("vec-last" = ", "))
+  }
+
+  # n_years keeps the newest transitions, so it only helps if some of them come
+  # after every undefined ratio.
+  n_later <- ncol(ratio_matrix) - max(cells[, "col"])
+
+  ec_warn(
+    c(
+      paste0(
+        "{length(transitions)} progression ",
+        "ratio{?s} {?is/are} infinite or {.val {NaN}}."
+      ),
+      "!" = paste0(
+        "{cli::qty(length(transitions))}The lower grade had no students at ",
+        "the start of {?this/these} transition{?s}: {.val {shown}}",
+        if (n_hidden > 0) ", and {n_hidden} more",
+        "."
+      ),
+      "i" = if (any(is.infinite(ratio_matrix))) {
+        "{.fn progression_matrix} doesn't accept infinite ratios."
+      },
+      "i" = paste0(
+        "Before projecting, correct {.arg data} if a zero is a mistake, ",
+        "or replace any infinite or missing ratio in the result."
+      ),
+      "i" = if (n_later > 0) {
+        paste0(
+          "Or set {.code n_years = {n_later}} to use only later transitions. ",
+          "This drops everything older, for every grade."
+        )
+      }
+    ),
+    class = "enrollcast_warning_undefined_ratios"
+  )
+  invisible(ratio_matrix)
+}
+
 #' Calculate grade progression ratios
 #'
 #' Calculates grade progression ratios from past enrollment. A ratio compares
@@ -257,6 +325,26 @@ check_n_years <- function(n_years, call = rlang::caller_env()) {
 #' skipped. All years in `data` are checked, so you may get this warning even if
 #' `n_years` leaves out the years around the gap. If `data` has no two years in a
 #' row, you get an error.
+#'
+#' @section Grades with no students:
+#' If a grade had no students, the ratio for the next grade up a year later
+#' divides by zero. You get a warning that names the grades and years.
+#'
+#' If the next grade had no students either, the ratio is `NaN`. It is ignored,
+#' like a missing ratio. If a grade has no other ratios to use, its result is
+#' `NA`.
+#'
+#' If the next grade did have students, the ratio is `Inf`. It is not ignored,
+#' and its effect depends on `method`:
+#' - `"mean"`: The result is `Inf`.
+#' - `"median"`: The result is `Inf` if at least half of the ratios are `Inf`.
+#' - `"geometric"`: The result is `Inf`, or `NaN` if another ratio is 0.
+#' - `"last"`: The result is `Inf` if the most recent ratio available is `Inf`.
+#' - `"weighted"`: The result is `Inf` if the `Inf` ratio has a weight above
+#'   zero.
+#'
+#' [progression_matrix()] doesn't accept infinite ratios, so replace them before
+#' you project.
 #'
 #' @param data Past enrollment, as a data frame with one row for each grade in
 #'   each year. Tibbles also work. Enrollment must be numeric. It can be `NA`, but
@@ -343,20 +431,8 @@ progression_ratios <- function(
     first <- max(1L, ncol(ratio_matrix) - n_years + 1L)
     ratio_matrix <- ratio_matrix[, first:ncol(ratio_matrix), drop = FALSE]
   }
-  undefined <- is.infinite(ratio_matrix) | is.nan(ratio_matrix)
-  if (any(undefined)) {
-    ec_warn(
-      c(
-        paste0(
-          "{sum(undefined)} progression ",
-          "ratio{?s} {?is/are} infinite or {.val {NaN}}."
-        ),
-        "!" = "A feeder grade had zero enrollment in at least one transition."
-      ),
-      class = "enrollcast_warning_undefined_ratios"
-    )
-  }
   resolved_grade_order <- levels(prepared[[grade]])
+  warn_undefined_ratios(ratio_matrix, resolved_grade_order)
   summarised_ratios <- summarise_ratios(
     ratio_matrix,
     method = method,

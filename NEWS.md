@@ -19,6 +19,9 @@
 * `progression_ratios()` now warns when `method = "last"` uses an older ratio
   because the latest one is missing or `NaN`. The warning names the grades
   affected and the years used. The result is unchanged.
+* When a grade with no students makes a ratio infinite or `NaN`,
+  `progression_ratios()` now names the grades and years in its warning and
+  suggests what to do. Its help explains how each `method` treats these ratios.
 
 # enrollcast 0.2.0
 

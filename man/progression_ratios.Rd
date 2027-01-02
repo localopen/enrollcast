@@ -81,6 +81,30 @@ skipped. All years in \code{data} are checked, so you may get this warning even 
 row, you get an error.
 }
 
+\section{Grades with no students}{
+
+If a grade had no students, the ratio for the next grade up a year later
+divides by zero. You get a warning that names the grades and years.
+
+If the next grade had no students either, the ratio is \code{NaN}. It is ignored,
+like a missing ratio. If a grade has no other ratios to use, its result is
+\code{NA}.
+
+If the next grade did have students, the ratio is \code{Inf}. It is not ignored,
+and its effect depends on \code{method}:
+\itemize{
+\item \code{"mean"}: The result is \code{Inf}.
+\item \code{"median"}: The result is \code{Inf} if at least half of the ratios are \code{Inf}.
+\item \code{"geometric"}: The result is \code{Inf}, or \code{NaN} if another ratio is 0.
+\item \code{"last"}: The result is \code{Inf} if the most recent ratio available is \code{Inf}.
+\item \code{"weighted"}: The result is \code{Inf} if the \code{Inf} ratio has a weight above
+zero.
+}
+
+\code{\link[=progression_matrix]{progression_matrix()}} doesn't accept infinite ratios, so replace them before
+you project.
+}
+
 \examples{
 history <- data.frame(
   year = rep(2021:2023, each = 3),

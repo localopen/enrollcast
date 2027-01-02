@@ -483,6 +483,118 @@ test_that("zero feeder enrollment warns about non-finite ratios", {
   )
 })
 
+test_that("an undefined ratio names its grades and years", {
+  # Positive / 0 is Inf; 0 / 0 is NaN.
+  fx <- enrollcast_fixture()
+  fx$enrollment[fx$grade == "K" & fx$year == 2021] <- 0
+  expect_enrollcast_warning(
+    progression_ratios(fx),
+    class = "enrollcast_warning_undefined_ratios"
+  )
+
+  fx$enrollment[fx$grade == "1" & fx$year == 2022] <- 0
+  fx$enrollment[fx$grade == "2" & fx$year == 2023] <- 0
+  expect_enrollcast_warning(
+    progression_ratios(fx),
+    class = "enrollcast_warning_undefined_ratios"
+  )
+  # NaN is ignored, so each result is the other year's ratio.
+  r <- suppressWarnings(progression_ratios(fx))
+  expect_equal(r$ratio, c(99 / 110, 88 / 90))
+})
+
+test_that("only infinite ratios mention progression_matrix()", {
+  has_hint <- function(ratio) {
+    ratio_matrix <- matrix(
+      c(ratio, 1),
+      nrow = 1,
+      dimnames = list("1", c("2022", "2023"))
+    )
+    w <- expect_warning(
+      warn_undefined_ratios(ratio_matrix, c("K", "1")),
+      class = "enrollcast_warning_undefined_ratios"
+    )
+    grepl("progression_matrix()", conditionMessage(w), fixed = TRUE)
+  }
+  expect_true(has_hint(Inf))
+  expect_false(has_hint(NaN))
+})
+
+test_that("the suggested n_years is the largest that avoids the warning", {
+  history <- data.frame(
+    year = rep(2018:2023, each = 2),
+    grade = factor(rep(c("K", "1"), 6), levels = c("K", "1")),
+    enrollment = c(0, 90, 100, 91, 0, 92, 102, 93, 103, 94, 104, 95)
+  )
+  # K is empty in 2018 and 2020, so only the last two transitions are usable.
+  expect_enrollcast_warning(
+    progression_ratios(history),
+    class = "enrollcast_warning_undefined_ratios"
+  )
+  expect_warning(
+    progression_ratios(history, n_years = 3),
+    class = "enrollcast_warning_undefined_ratios"
+  )
+  expect_no_warning(progression_ratios(history, n_years = 2))
+  r <- progression_ratios(history, n_years = 2)
+  expect_equal(r$ratio, mean(c(94 / 102, 95 / 103)))
+
+  # An empty feeder in the latest transition can't be dropped with n_years.
+  history$enrollment[history$year == 2022 & history$grade == "K"] <- 0
+  w <- expect_warning(
+    progression_ratios(history),
+    class = "enrollcast_warning_undefined_ratios"
+  )
+  expect_no_match(conditionMessage(w), "n_years")
+})
+
+test_that("long lists of undefined ratios are cut after five", {
+  undefined_ratios <- function(n) {
+    # Two rows, so the listed order must go by grade and then by year.
+    ratio_matrix <- matrix(
+      1,
+      nrow = 2,
+      ncol = 4,
+      dimnames = list(c("1", "2"), 2021:2024)
+    )
+    ratio_matrix[seq_len(n)] <- Inf
+    ratio_matrix
+  }
+  expect_snapshot({
+    warn_undefined_ratios(undefined_ratios(5), c("K", "1", "2"))
+    warn_undefined_ratios(undefined_ratios(6), c("K", "1", "2"))
+    warn_undefined_ratios(undefined_ratios(8), c("K", "1", "2"))
+  })
+})
+
+test_that("grade labels are shown literally in the undefined-ratio warning", {
+  ratio_matrix <- matrix(Inf, dimnames = list("{.val 1}", "2022"))
+  w <- expect_warning(
+    warn_undefined_ratios(ratio_matrix, c("{stop()}", "{.val 1}")),
+    class = "enrollcast_warning_undefined_ratios"
+  )
+  expect_match(
+    gsub("\\s+", " ", conditionMessage(w)),
+    "{stop()} -> {.val 1} (2021 -> 2022)",
+    fixed = TRUE
+  )
+})
+
+test_that("infinite ratios affect each method as documented", {
+  ratio <- function(x, method, weights = NULL) {
+    summarise_ratios(matrix(x, nrow = 1), method, weights)
+  }
+  expect_identical(ratio(c(Inf, 0.9), "mean"), Inf)
+  expect_identical(ratio(c(0.9, Inf), "median"), Inf)
+  expect_identical(ratio(c(0.9, Inf, 1), "median"), 1)
+  expect_identical(ratio(c(0.9, Inf), "geometric"), Inf)
+  expect_identical(ratio(c(0.9, Inf), "last"), Inf)
+  expect_identical(ratio(c(Inf, 0.9), "last"), 0.9)
+  # Weights run newest first, so the second one belongs to the Inf ratio.
+  expect_identical(ratio(c(Inf, 0.9), "weighted", c(1, 0.1)), Inf)
+  expect_equal(ratio(c(Inf, 0.9), "weighted", c(1, 0)), 0.9)
+})
+
 test_that("progression_ratios errors on an unmatched (NA) grade", {
   fx <- enrollcast_fixture()
   fx$grade <- as.character(fx$grade)
