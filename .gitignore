@@ -23,3 +23,5 @@ _dev/*
 /revdep/
 
 CRAN-SUBMISSION
+
+/.pi/
