@@ -60,7 +60,7 @@ references:
     email: gabor@posit.co
   year: '2026'
   doi: 10.32614/CRAN.package.cli
-  version: '>= 3.4.0'
+  version: '>= 3.6.1'
 - type: software
   title: 'rlang: Functions for Base Types and Core R and ''Tidyverse'' Features'
   notes: Imports
@@ -75,7 +75,7 @@ references:
     email: hadley@posit.co
   year: '2026'
   doi: 10.32614/CRAN.package.rlang
-  version: '>= 1.0.0'
+  version: '>= 1.1.1'
 - type: software
   title: 'R: A Language and Environment for Statistical Computing'
   notes: Imports
