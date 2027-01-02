@@ -100,9 +100,12 @@ it when enrollment patterns have been stable.</p></li>
 <li><p><code>"median"</code>: The middle ratio. Use it when one or two unusual years
 shouldn't affect the result much.</p></li>
 <li><p><code>"geometric"</code>: The geometric mean. Use it when unusually high ratios should
-count for less than they do in the average.</p></li>
+count for less than they do in the average. If any ratio is 0 and none is
+infinite, the result is 0 and you get a warning.</p></li>
 <li><p><code>"last"</code>: The most recent ratio available for each grade. Use it when the
-latest year reflects a lasting change, such as a new school boundary.</p></li>
+latest year reflects a lasting change, such as a new school boundary. If
+the latest ratio is missing or <code>NaN</code>, the most recent older one is used,
+with a warning. If there is no older ratio, the result is <code>NA</code>.</p></li>
 <li><p><code>"weighted"</code>: An average that uses your <code>weights</code>. Use it when some
 transitions, such as recent ones, should count for more than others.</p></li>
 </ul></dd>
@@ -146,6 +149,26 @@ from <code>data</code>, you get a warning and the transitions that need that yea
 skipped. All years in <code>data</code> are checked, so you may get this warning even if
 <code>n_years</code> leaves out the years around the gap. If <code>data</code> has no two years in a
 row, you get an error.</p>
+    </div>
+    <div class="section level2">
+    <h2 id="grades-with-no-students">Grades with no students<a class="anchor" aria-label="anchor" href="#grades-with-no-students"></a></h2>
+
+
+<p>If a grade had no students, the ratio for the next grade up a year later
+divides by zero. You get a warning that names the grades and years.</p>
+<p>If the next grade had no students either, the ratio is <code>NaN</code>. It is ignored,
+like a missing ratio. If a grade has no other ratios to use, its result is
+<code>NA</code>.</p>
+<p>If the next grade did have students, the ratio is <code>Inf</code>. It is not ignored,
+and its effect depends on <code>method</code>:</p><ul><li><p><code>"mean"</code>: The result is <code>Inf</code>.</p></li>
+<li><p><code>"median"</code>: The result is <code>Inf</code> if at least half of the ratios that aren't
+ignored are <code>Inf</code>.</p></li>
+<li><p><code>"geometric"</code>: The result is <code>Inf</code>, or <code>NaN</code> if another ratio is 0.</p></li>
+<li><p><code>"last"</code>: The result is <code>Inf</code> if the most recent ratio available is <code>Inf</code>.</p></li>
+<li><p><code>"weighted"</code>: The result is <code>Inf</code> if the <code>Inf</code> ratio has a weight above
+zero.</p></li>
+</ul><p><code><a href="progression_matrix.html">progression_matrix()</a></code> doesn't accept infinite ratios, so replace them before
+you project.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>

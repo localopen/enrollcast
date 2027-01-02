@@ -50,11 +50,14 @@ progression_ratios(
     shouldn't affect the result much.
 
   - `"geometric"`: The geometric mean. Use it when unusually high ratios
-    should count for less than they do in the average.
+    should count for less than they do in the average. If any ratio is 0
+    and none is infinite, the result is 0 and you get a warning.
 
   - `"last"`: The most recent ratio available for each grade. Use it
     when the latest year reflects a lasting change, such as a new school
-    boundary.
+    boundary. If the latest ratio is missing or `NaN`, the most recent
+    older one is used, with a warning. If there is no older ratio, the
+    result is `NA`.
 
   - `"weighted"`: An average that uses your `weights`. Use it when some
     transitions, such as recent ones, should count for more than others.
@@ -95,6 +98,34 @@ missing from `data`, you get a warning and the transitions that need
 that year are skipped. All years in `data` are checked, so you may get
 this warning even if `n_years` leaves out the years around the gap. If
 `data` has no two years in a row, you get an error.
+
+## Grades with no students
+
+If a grade had no students, the ratio for the next grade up a year later
+divides by zero. You get a warning that names the grades and years.
+
+If the next grade had no students either, the ratio is `NaN`. It is
+ignored, like a missing ratio. If a grade has no other ratios to use,
+its result is `NA`.
+
+If the next grade did have students, the ratio is `Inf`. It is not
+ignored, and its effect depends on `method`:
+
+- `"mean"`: The result is `Inf`.
+
+- `"median"`: The result is `Inf` if at least half of the ratios that
+  aren't ignored are `Inf`.
+
+- `"geometric"`: The result is `Inf`, or `NaN` if another ratio is 0.
+
+- `"last"`: The result is `Inf` if the most recent ratio available is
+  `Inf`.
+
+- `"weighted"`: The result is `Inf` if the `Inf` ratio has a weight
+  above zero.
+
+[`progression_matrix()`](https://localopen.github.io/enrollcast/dev/reference/progression_matrix.md)
+doesn't accept infinite ratios, so replace them before you project.
 
 ## See also
 
