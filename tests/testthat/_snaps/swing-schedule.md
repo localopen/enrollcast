@@ -164,3 +164,21 @@
       Error in `swing_schedule()`:
       ! Each `ratios` matrix must contain non-negative numeric values or NA/NaN, without infinite values.
 
+# grade_order is validated when ratios is a matrix
+
+    Code
+      schedule_with(c("K", "1", NA))
+    Condition
+      Error in `swing_schedule()`:
+      ! `grade_order` must not contain missing values.
+      x Found 1 missing value.
+
+---
+
+    Code
+      schedule_with(c("K", "1", "1"))
+    Condition
+      Error in `swing_schedule()`:
+      ! `grade_order` must not contain duplicate grades.
+      x Duplicated grade: 1.
+

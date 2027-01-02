@@ -54,6 +54,16 @@ test_that("omitting entry warns and holds the entry grade constant", {
   expect_identical(p$enrollment[p$grade == "K"], c(120, 120))
 })
 
+test_that("entry can be a data frame", {
+  p <- project_enrollment(
+    proj_base(),
+    proj_ratios(),
+    horizon = 2,
+    entry = data.frame(enrollment = c(130, 140))
+  )
+  expect_identical(p$enrollment[p$grade == "K"], c(130, 140))
+})
+
 test_that("entry length must equal horizon", {
   expect_enrollcast_error(
     project_enrollment(
@@ -310,8 +320,9 @@ test_that("schedule matrices allow missing coefficients with one warning", {
     invisible(project_enrollment(proj_base(), schedule = schedule))
   )
   expect_true(all(is.na(p$enrollment[p$grade == "2"])))
-  expect_warning(
-    project_enrollment(proj_base(), schedule = schedule[1]),
+  # One affected step uses the singular message.
+  expect_enrollcast_warning(
+    invisible(project_enrollment(proj_base(), schedule = schedule[1])),
     class = "enrollcast_warning_schedule_na"
   )
 })

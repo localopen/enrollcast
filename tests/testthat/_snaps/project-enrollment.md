@@ -149,6 +149,16 @@
       ! Affected steps: 1 and 2.
       i Missing coefficients are preserved and may propagate into later grades and years.
 
+---
+
+    Code
+      invisible(project_enrollment(proj_base(), schedule = schedule[1]))
+    Condition
+      Warning:
+      1 missing matrix coefficient was found in `schedule`.
+      ! Affected step: 1.
+      i Missing coefficients are preserved and may propagate into later grades and years.
+
 # schedule structural errors pre-empt missing-value warnings
 
     Code

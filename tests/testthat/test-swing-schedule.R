@@ -165,6 +165,20 @@ test_that("one reusable projection matrix equals a reusable ratios table", {
   expect_identical(from_matrix, from_table)
 })
 
+test_that("entry can be a data frame covering all projected years", {
+  s <- swing_schedule(
+    fixture_ratios(),
+    horizon = 3,
+    swing_years = 1,
+    recovery = 350,
+    entry = data.frame(value = c(130, 140, 150))
+  )
+  expect_identical(
+    vapply(s, function(step) step$entry, numeric(1)),
+    c(130, 140, 150)
+  )
+})
+
 test_that("swing_schedule rejects an over-long swing+recovery", {
   schedule_with <- function(horizon, swing_years, recovery) {
     swing_schedule(fixture_ratios(), horizon, swing_years, recovery)
@@ -551,11 +565,11 @@ test_that("grade_order is validated when ratios is a matrix", {
       grade_order = grade_order
     )
   }
-  expect_error(
+  expect_enrollcast_error(
     schedule_with(c("K", "1", NA)),
     class = "enrollcast_error_grade_order_na"
   )
-  expect_error(
+  expect_enrollcast_error(
     schedule_with(c("K", "1", "1")),
     class = "enrollcast_error_grade_order_duplicate"
   )

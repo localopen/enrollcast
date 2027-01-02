@@ -302,6 +302,8 @@ test_that("summarise_ratios last lists every grade pair when >20 share a transit
   pairs <- paste(grade_order[-27], "->", grade_order[-1])
   expect_identical(listed_for("2021 -> 2022"), pairs[1:25])
   expect_identical(listed_for("2020 -> 2021"), pairs[26])
+  # The newest transition is listed first.
+  expect_match(conditionMessage(w), "Used 2021 -> 2022.*Used 2020 -> 2021")
 })
 
 test_that("summarise_ratios weighted errors when weights are missing", {
