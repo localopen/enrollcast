@@ -7,6 +7,29 @@
       ! `data` must be a data frame.
       x You supplied a list.
 
+# geometric warns and returns 0 when a transition ratio is 0
+
+    Code
+      progression_ratios(fx, method = "geometric")
+    Condition
+      Warning:
+      A ratio of 0 makes the geometric mean 0 for 1 grade pair.
+      ! Affected grade pair: "K -> 1".
+      i If you didn't expect 0, check `data` or try `method = "mean"` or `method = "median"`.
+    Output
+        grade_from grade_to ratio
+      1          K        1     0
+
+# geometric names all affected grades in one warning
+
+    Code
+      invisible(progression_ratios(history, method = "geometric"))
+    Condition
+      Warning:
+      A ratio of 0 makes the geometric mean 0 for 12 grade pairs.
+      ! Affected grade pairs: "K -> 1", "1 -> 2", "2 -> 3", "3 -> 4", "4 -> 5", "5 -> 6", "6 -> 7", "7 -> 8", "8 -> 9", "9 -> 10", "10 -> 11", and "11 -> 12".
+      i If you didn't expect 0, check `data` or try `method = "mean"` or `method = "median"`.
+
 # column selectors are distinct non-missing character scalars
 
     Code

@@ -26,6 +26,53 @@ test_that("summarise_ratios returns NA_real_ for all-NA rows", {
   }
 })
 
+test_that("summarise_ratios geometric warns only where the result is 0", {
+  R <- rbind(
+    "1" = c(0.9, 0, 1),
+    "2" = c(0.9, 0.8, 1),
+    "3" = c(Inf, 0, 1),
+    "4" = c(NA, 0, 1),
+    "5" = c(NaN, 0, 1),
+    "6" = c(NA, 0.9, Inf),
+    "7" = c(NA_real_, NA, NaN)
+  )
+  grade_order <- c("K", 1:7)
+  warning <- expect_warning(
+    res <- summarise_ratios(R, "geometric", grade_order = grade_order),
+    class = "enrollcast_warning_geometric_zero"
+  )
+  expect_equal(res[c("1", "4", "5")], c("1" = 0, "4" = 0, "5" = 0))
+  expect_equal(res[["2"]], 0.72^(1 / 3))
+  expect_true(is.na(res[["3"]]))
+  expect_identical(res[["6"]], Inf)
+  expect_true(is.na(res[["7"]]))
+  expect_match(
+    conditionMessage(warning),
+    '"K -> 1", "3 -> 4", and "4 -> 5"',
+    fixed = TRUE
+  )
+  expect_no_warning(
+    summarise_ratios(
+      R[c("2", "3", "6", "7"), ],
+      "geometric",
+      grade_order = c("1", "2", "3", "6", "7")
+    )
+  )
+})
+
+test_that("summarise_ratios geometric names grades without a grade order", {
+  R <- matrix(c(0.9, 0), nrow = 1, dimnames = list("1", NULL))
+  expect_enrollcast_warning(
+    summarise_ratios(R, "geometric"),
+    class = "enrollcast_warning_geometric_zero"
+  )
+  expect_warning(
+    res <- summarise_ratios(unname(R), "geometric"),
+    class = "enrollcast_warning_geometric_zero"
+  )
+  expect_identical(res, 0)
+})
+
 test_that("weighted summaries return NA when observations have zero weight", {
   R <- matrix(c(NA_real_, 0.9), nrow = 1, dimnames = list("1", NULL))
   expect_identical(

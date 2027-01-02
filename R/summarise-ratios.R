@@ -77,11 +77,50 @@ summarise_ratio_row <- function(x, method, weights) {
   )
 }
 
+# Label each row of a ratio matrix by its grade pair, e.g. "K -> 1". Row names
+# hold only destination grades, so the feeders come from `grade_order`: every
+# grade from lowest to highest, one more than `R` has rows. Without it, fall
+# back to the destination grade or the row number.
+grade_pair_labels <- function(R, grade_order = NULL) {
+  if (!is.null(grade_order)) {
+    return(paste0(grade_order[-length(grade_order)], " -> ", grade_order[-1]))
+  }
+  if (is.null(rownames(R))) {
+    return(as.character(seq_len(nrow(R))))
+  }
+  rownames(R)
+}
+
+# Check the summary, not the ratios: a grade with both 0 and Inf has a geometric
+# mean of NaN, not 0.
+warn_geometric_zero <- function(summarised_ratios, grade_pairs) {
+  affected <- grade_pairs[summarised_ratios %in% 0]
+  if (length(affected) > 0) {
+    ec_warn(
+      c(
+        paste0(
+          "A ratio of 0 makes the geometric mean 0 for ",
+          "{length(affected)} grade pair{?s}."
+        ),
+        "!" = "Affected grade pair{?s}: {.val {affected}}.",
+        "i" = paste0(
+          "If you didn't expect 0, check {.arg data} or try ",
+          "{.code method = \"mean\"} or {.code method = \"median\"}."
+        )
+      ),
+      class = "enrollcast_warning_geometric_zero"
+    )
+  }
+  invisible(summarised_ratios)
+}
+
 # Collapse a (grades x transition-years) ratio matrix to one ratio per grade.
+# `grade_order` only labels grade pairs in warnings.
 summarise_ratios <- function(
   R,
   method,
   weights = NULL,
+  grade_order = NULL,
   call = rlang::caller_env()
 ) {
   check_weights_supplied(method, weights, call = call)
@@ -92,5 +131,18 @@ summarise_ratios <- function(
     # newest, so reverse to line the weights up with the columns.
     weights <- rev(weights)
   }
-  apply(R, 1, summarise_ratio_row, method = method, weights = weights)
+  summarised_ratios <- apply(
+    R,
+    1,
+    summarise_ratio_row,
+    method = method,
+    weights = weights
+  )
+  if (method == "geometric") {
+    warn_geometric_zero(
+      summarised_ratios,
+      grade_pair_labels(R, grade_order)
+    )
+  }
+  summarised_ratios
 }

@@ -13,6 +13,9 @@
   synthetic data and plot observed and projected totals. A separate
   `swing-schedules` vignette covers temporary moves, recovery, and migration
   from 0.1.0.
+* `progression_ratios()` now warns when `method = "geometric"` gives 0 because a
+  transition has a ratio of 0. The warning names the grades affected. The result
+  is still 0.
 
 # enrollcast 0.2.0
 

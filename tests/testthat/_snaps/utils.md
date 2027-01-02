@@ -1,3 +1,16 @@
+# summarise_ratios geometric names grades without a grade order
+
+    Code
+      summarise_ratios(R, "geometric")
+    Condition
+      Warning:
+      A ratio of 0 makes the geometric mean 0 for 1 grade pair.
+      ! Affected grade pair: "1".
+      i If you didn't expect 0, check `data` or try `method = "mean"` or `method = "median"`.
+    Output
+      1 
+      0 
+
 # base_year rejects invalid years
 
     Code

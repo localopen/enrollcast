@@ -272,7 +272,8 @@ check_n_years <- function(n_years, call = rlang::caller_env()) {
 #'   - `"median"`: The middle ratio. Use it when one or two unusual years
 #'     shouldn't affect the result much.
 #'   - `"geometric"`: The geometric mean. Use it when unusually high ratios should
-#'     count for less than they do in the average.
+#'     count for less than they do in the average. If any ratio is 0 and none is
+#'     infinite, the result is 0 and you get a warning.
 #'   - `"last"`: The most recent ratio available for each grade. Use it when the
 #'     latest year reflects a lasting change, such as a new school boundary.
 #'   - `"weighted"`: An average that uses your `weights`. Use it when some
@@ -353,12 +354,13 @@ progression_ratios <- function(
       class = "enrollcast_warning_undefined_ratios"
     )
   }
+  resolved_grade_order <- levels(prepared[[grade]])
   summarised_ratios <- summarise_ratios(
     ratio_matrix,
     method = method,
-    weights = weights
+    weights = weights,
+    grade_order = resolved_grade_order
   )
-  resolved_grade_order <- levels(prepared[[grade]])
   data.frame(
     grade_from = resolved_grade_order[-length(resolved_grade_order)],
     grade_to = resolved_grade_order[-1],

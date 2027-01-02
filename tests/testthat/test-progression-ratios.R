@@ -47,6 +47,37 @@ test_that("geometric, median, and last methods work", {
   expect_equal(progression_ratios(fx, method = "last")$ratio, c(0.9, 91 / 95))
 })
 
+test_that("geometric warns and returns 0 when a transition ratio is 0", {
+  fx <- enrollcast_fixture()
+  fx$enrollment[fx$grade == "1" & fx$year == 2022] <- 0
+  # Drop grade 2 so that the empty grade 1 has no grade to feed.
+  fx <- fx[fx$grade != "2", ]
+  expect_enrollcast_warning(
+    progression_ratios(fx, method = "geometric"),
+    class = "enrollcast_warning_geometric_zero"
+  )
+  expect_no_warning(progression_ratios(fx, method = "mean"))
+  # The transition with the 0 is outside the window.
+  expect_no_warning(progression_ratios(fx, method = "geometric", n_years = 1))
+})
+
+test_that("geometric names all affected grades in one warning", {
+  grades <- c("K", 1:12)
+  history <- data.frame(
+    year = rep(2021:2023, each = 13),
+    grade = factor(rep(grades, 3), levels = grades),
+    enrollment = c(rep(100, 13), 95, rep(90, 12), 95, rep(0, 12))
+  )
+  expect_no_warning(
+    expect_warning(
+      r <- progression_ratios(history, method = "geometric"),
+      class = "enrollcast_warning_geometric_zero"
+    )
+  )
+  expect_identical(r$ratio, rep(0, 12))
+  expect_snapshot(invisible(progression_ratios(history, method = "geometric")))
+})
+
 test_that("weighted method uses most-recent-first weights", {
   r <- progression_ratios(
     enrollcast_fixture(),
