@@ -74,7 +74,7 @@ projection
 ```
 
 Projected enrollment isn't rounded and doesn't include a margin of error. Read
-["What a projection can and can't tell you"](https://localopen.github.io/enrollcast/dev/articles/enrollcast.html#what-a-projection-can-and-cant-tell-you)
+["What a projection can and can't tell you"](https://localopen.github.io/enrollcast/articles/enrollcast.html#what-a-projection-can-and-cant-tell-you)
 before using a projection in a budget.
 
 To see how the ratios are used, view them as a matrix:

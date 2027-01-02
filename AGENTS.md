@@ -63,10 +63,6 @@ and map when projecting multiple schools or sectors.
   therefore deletes `AGENTS.md` and `CLAUDE.md` from the checkout before
   building, which keeps them out of the pages, the sitemap, and `search.json`.
   A new root-level `*.md` will be published unless it is added to that step.
-- When releasing 0.2.1, change the README's "What a projection can and can't
-  tell you" link from `/dev/articles/` to `/articles/` in `README.Rmd`, rebuild
-  `README.md`, and delete this note. The released site has no such section until
-  then.
 
 ## Contributor checklist
 
