@@ -231,12 +231,15 @@ sapply(sector_projections, function(projection) {
 
 ## What a projection can and can't tell you
 
-A projection shows what would happen if two things were true:
+A projection shows what would happen if both of the following two things were 
+true:
 
 - students keep moving from grade to grade at the rates you estimated
 - the entry grade enrolls the numbers you supplied
 
-If either turns out differently, so will enrollment.
+Enrollment will turn out differently if one or both of those assumptions are 
+not true. The further ahead you project, the more likely that one of those 
+assumptions will be wrong.
 
 ### There is no margin of error
 
