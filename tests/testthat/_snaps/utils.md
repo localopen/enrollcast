@@ -71,15 +71,6 @@
       Error:
       ! `base` is missing enrollment for grade: 2.
 
-# as_entry_vector errors on length mismatch
-
-    Code
-      as_entry_vector(c(130, 140), 3)
-    Condition
-      Error:
-      ! `entry` length must equal `horizon`.
-      x `entry` has length 2 but `horizon` is 3.
-
 # as_base_vector warns on extra grades
 
     Code

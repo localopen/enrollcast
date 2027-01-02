@@ -23,13 +23,6 @@ test_that("project_enrollment returns the canonical ordered projection", {
   )
 })
 
-test_that("omitting entry holds the entry grade constant", {
-  p <- suppressWarnings(
-    project_enrollment(proj_base(), proj_ratios(), horizon = 2)
-  )
-  expect_identical(p$enrollment[p$grade == "K"], c(120, 120))
-})
-
 test_that("start_year is derived from a base data frame carrying a year", {
   base <- data.frame(
     year = 2023,
@@ -50,26 +43,25 @@ test_that("without any year, output years are 1..horizon", {
   expect_identical(unique(p$year), 1:2)
 })
 
-test_that("a named numeric vector works as base", {
-  v <- c(K = 120, `1` = 99, `2` = 91)
-  p <- project_enrollment(
-    v,
-    proj_ratios(),
-    horizon = 1,
-    entry = 130,
-    start_year = 2023
-  )
-  expect_equal(p$enrollment[p$grade == "1"], 111)
-})
-
-test_that("omitting entry warns", {
+test_that("omitting entry warns and holds the entry grade constant", {
   expect_snapshot(
     invisible(project_enrollment(proj_base(), proj_ratios(), horizon = 2))
   )
   expect_warning(
-    project_enrollment(proj_base(), proj_ratios(), horizon = 2),
+    p <- project_enrollment(proj_base(), proj_ratios(), horizon = 2),
     class = "enrollcast_warning_entry_missing"
   )
+  expect_identical(p$enrollment[p$grade == "K"], c(120, 120))
+})
+
+test_that("entry can be a data frame", {
+  p <- project_enrollment(
+    proj_base(),
+    proj_ratios(),
+    horizon = 2,
+    entry = data.frame(enrollment = c(130, 140))
+  )
+  expect_identical(p$enrollment[p$grade == "K"], c(130, 140))
 })
 
 test_that("entry length must equal horizon", {
@@ -85,75 +77,27 @@ test_that("entry length must equal horizon", {
 })
 
 test_that("horizon must be a positive integer", {
-  expect_enrollcast_error(
-    project_enrollment(proj_base(), proj_ratios(), horizon = 0, entry = 1),
-    class = "enrollcast_error_horizon"
+  project_with <- function(horizon) {
+    project_enrollment(proj_base(), proj_ratios(), horizon = horizon, entry = 1)
+  }
+  invalid <- list(
+    0,
+    1.5,
+    .Machine$integer.max + 1,
+    NA_real_,
+    NaN,
+    Inf,
+    "1",
+    c(1, 2),
+    NULL,
+    matrix(0)
   )
-  expect_enrollcast_error(
-    project_enrollment(proj_base(), proj_ratios(), horizon = 1.5, entry = 1),
-    class = "enrollcast_error_horizon"
-  )
-  expect_enrollcast_error(
-    project_enrollment(
-      proj_base(),
-      proj_ratios(),
-      horizon = .Machine$integer.max + 1,
-      entry = 1
-    ),
-    class = "enrollcast_error_horizon"
-  )
-  expect_enrollcast_error(
-    project_enrollment(proj_base(), proj_ratios(), horizon = NA_real_),
-    class = "enrollcast_error_horizon"
-  )
-  expect_enrollcast_error(
-    project_enrollment(proj_base(), proj_ratios(), horizon = Inf),
-    class = "enrollcast_error_horizon"
-  )
-  expect_enrollcast_error(
-    project_enrollment(proj_base(), proj_ratios(), horizon = "1"),
-    class = "enrollcast_error_horizon"
-  )
-  expect_enrollcast_error(
-    project_enrollment(proj_base(), proj_ratios(), horizon = c(1, 2)),
-    class = "enrollcast_error_horizon"
-  )
-  expect_enrollcast_error(
-    project_enrollment(proj_base(), proj_ratios(), horizon = NULL),
-    class = "enrollcast_error_horizon"
-  )
-  expect_enrollcast_error(
-    project_enrollment(proj_base(), proj_ratios(), horizon = matrix(0)),
-    class = "enrollcast_error_horizon"
-  )
-  expect_error(
-    project_enrollment(proj_base(), proj_ratios(), horizon = NaN),
-    class = "enrollcast_error_horizon"
-  )
-})
-
-test_that("entry accepts a data frame", {
-  p <- project_enrollment(
-    proj_base(),
-    proj_ratios(),
-    horizon = 2,
-    entry = data.frame(enrollment = c(130, 140)),
-    start_year = 2023
-  )
-  expect_identical(p$enrollment[p$year == 2024 & p$grade == "K"], 130)
-  expect_identical(p$enrollment[p$year == 2025 & p$grade == "K"], 140)
-})
-
-test_that("projection carries state across three years", {
-  p <- project_enrollment(
-    proj_base(),
-    proj_ratios(),
-    horizon = 3,
-    entry = c(130, 140, 150),
-    start_year = 2023
-  )
-  expect_identical(unique(p$year), c(2024, 2025, 2026))
-  expect_equal(p$enrollment[p$year == 2026 & p$grade == "1"], 0.925 * 140)
+  for (horizon in invalid) {
+    expect_error(project_with(horizon), class = "enrollcast_error_horizon")
+  }
+  expect_snapshot(project_with(1.5), error = TRUE)
+  expect_snapshot(project_with(c(1, 2)), error = TRUE)
+  expect_snapshot(project_with(NULL), error = TRUE)
 })
 
 test_that("base enrollment cannot contain NA", {
@@ -161,6 +105,18 @@ test_that("base enrollment cannot contain NA", {
   expect_enrollcast_error(
     project_enrollment(v, proj_ratios(), horizon = 1, entry = 130),
     class = "enrollcast_error_base_values"
+  )
+})
+
+test_that("a base data frame must have an enrollment column", {
+  expect_enrollcast_error(
+    project_enrollment(
+      data.frame(grade = c("K", "1", "2")),
+      proj_ratios(),
+      horizon = 1,
+      entry = 130
+    ),
+    class = "enrollcast_error_missing_columns"
   )
 })
 
@@ -279,11 +235,15 @@ test_that("hand-built identity+diag schedule runs", {
   expect_equal(p$enrollment[p$year == 2 & p$grade == "K"], 88)
 })
 
-test_that("schedule and ratios are mutually exclusive", {
+test_that("schedule can't be combined with ratios or entry", {
   m <- progression_matrix(proj_ratios())
   sched <- list(list(matrix = m, entry = 130))
   expect_enrollcast_error(
     project_enrollment(proj_base(), ratios = proj_ratios(), schedule = sched),
+    class = "enrollcast_error_conflicting_args"
+  )
+  expect_enrollcast_error(
+    project_enrollment(proj_base(), entry = 130, schedule = sched),
     class = "enrollcast_error_conflicting_args"
   )
 })
@@ -339,46 +299,6 @@ test_that("schedule matrices must contain valid numeric values", {
   }
 })
 
-test_that("schedule matrices allow NA coefficients", {
-  valid <- progression_matrix(proj_ratios())
-  missing <- valid
-  missing["2", "1"] <- NA_real_
-  schedule <- list(list(matrix = missing, entry = 130))
-
-  expect_warning(
-    project_enrollment(proj_base(), schedule = schedule),
-    class = "enrollcast_warning_schedule_na"
-  )
-  result <- suppressWarnings(
-    project_enrollment(proj_base(), schedule = schedule)
-  )
-
-  expect_true(is.na(result$enrollment[result$grade == "2"]))
-  expect_snapshot(
-    invisible(project_enrollment(proj_base(), schedule = schedule))
-  )
-})
-
-test_that("schedule matrices allow NaN coefficients", {
-  valid <- progression_matrix(proj_ratios())
-  undefined <- valid
-  undefined["2", "1"] <- NaN
-
-  expect_warning(
-    project_enrollment(
-      proj_base(),
-      schedule = list(list(matrix = undefined, entry = 130))
-    ),
-    class = "enrollcast_warning_schedule_na"
-  )
-  result <- suppressWarnings(project_enrollment(
-    proj_base(),
-    schedule = list(list(matrix = undefined, entry = 130))
-  ))
-
-  expect_true(is.na(result$enrollment[result$grade == "2"]))
-})
-
 test_that("schedule matrices allow missing coefficients with one warning", {
   valid <- progression_matrix(proj_ratios())
   missing <- valid
@@ -392,12 +312,18 @@ test_that("schedule matrices allow missing coefficients with one warning", {
 
   expect_no_warning(
     expect_warning(
-      project_enrollment(proj_base(), schedule = schedule),
+      p <- project_enrollment(proj_base(), schedule = schedule),
       class = "enrollcast_warning_schedule_na"
     )
   )
   expect_snapshot(
     invisible(project_enrollment(proj_base(), schedule = schedule))
+  )
+  expect_true(all(is.na(p$enrollment[p$grade == "2"])))
+  # One affected step uses the singular message.
+  expect_enrollcast_warning(
+    invisible(project_enrollment(proj_base(), schedule = schedule[1])),
+    class = "enrollcast_warning_schedule_na"
   )
 })
 
@@ -421,6 +347,7 @@ test_that("schedule structural errors pre-empt missing-value warnings", {
       class = "enrollcast_error_schedule_inconsistent"
     )
   )
+  expect_snapshot(check_schedule(schedule), error = TRUE)
 })
 
 test_that("swing schedules preserve missing ratios through projection", {
@@ -472,12 +399,24 @@ test_that("schedule matrix grade names must be present and unique", {
   dimnames(duplicate) <- list(c("K", "K", "2"), c("K", "K", "2"))
   empty <- valid
   dimnames(empty) <- list(c("K", "", "2"), c("K", "", "2"))
-  for (m in list(missing_colnames, duplicate, empty)) {
+  mismatched <- valid
+  colnames(mismatched)[3] <- "3"
+  missing_rownames <- valid
+  rownames(missing_rownames) <- NULL
+  for (m in list(
+    missing_rownames,
+    mismatched,
+    missing_colnames,
+    duplicate,
+    empty
+  )) {
     expect_error(
       project_enrollment(proj_base(), schedule = list(list(matrix = m))),
       class = "enrollcast_error_step_dimnames"
     )
   }
+  expect_snapshot(check_step(list(matrix = missing_rownames)), error = TRUE)
+  expect_snapshot(check_step(list(matrix = mismatched)), error = TRUE)
 })
 
 test_that("schedule accepts list subclasses", {
@@ -510,25 +449,6 @@ test_that("check_step rejects a non-square matrix", {
   )
 })
 
-test_that("check_step rejects a matrix with no row names", {
-  m <- matrix(c(1, 0, 0.9, 0), nrow = 2, ncol = 2)
-  colnames(m) <- c("K", "1")
-  expect_enrollcast_error(
-    check_step(list(matrix = m)),
-    class = "enrollcast_error_step_dimnames"
-  )
-})
-
-test_that("check_step rejects a matrix with mismatched row and col names", {
-  m <- matrix(c(1, 0, 0.9, 0), nrow = 2, ncol = 2)
-  rownames(m) <- c("K", "1")
-  colnames(m) <- c("K", "2")
-  expect_enrollcast_error(
-    check_step(list(matrix = m)),
-    class = "enrollcast_error_step_dimnames"
-  )
-})
-
 test_that("check_step rejects an invalid step entry", {
   m <- progression_matrix(proj_ratios())
   expect_enrollcast_error(
@@ -554,25 +474,6 @@ test_that("check_schedule rejects an empty list", {
   expect_enrollcast_error(
     check_schedule(list()),
     class = "enrollcast_error_schedule_shape"
-  )
-})
-
-test_that("check_schedule rejects inconsistent grade dimnames", {
-  m1 <- progression_matrix(proj_ratios())
-  m2 <- matrix(
-    c(0, 0, 0.9, 0, 0, 0.95, 0, 0, 0),
-    nrow = 3,
-    ncol = 3
-  )
-  rownames(m2) <- c("PK", "K", "1")
-  colnames(m2) <- c("PK", "K", "1")
-  sched <- list(
-    list(matrix = m1, entry = NULL),
-    list(matrix = m2, entry = NULL)
-  )
-  expect_enrollcast_error(
-    check_schedule(sched),
-    class = "enrollcast_error_schedule_inconsistent"
   )
 })
 

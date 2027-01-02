@@ -7,6 +7,14 @@
       ! `ratios` must be a data frame.
       x You supplied a list.
 
+# ratios must have all three columns
+
+    Code
+      progression_matrix(fixture_ratios()["grade_from"])
+    Condition
+      Error in `progression_matrix()`:
+      ! `ratios` is missing required columns: grade_to and ratio.
+
 # progression_matrix errors on a missing feeding ratio
 
     Code
@@ -87,16 +95,6 @@
       x Grade not linked to the rest: 5.
       i Remove or correct the row for this grade so the rows form a single chain from the lowest grade to the highest.
 
-# progression_matrix errors on duplicate feeding ratios
-
-    Code
-      progression_matrix(r, grade_order = c("K", "1", "2"))
-    Condition
-      Error in `progression_matrix()`:
-      ! Each grade in `ratios` may be fed by only one progression ratio.
-      x Grade fed more than once: 1.
-      i Check grade_to in `ratios` for duplicate rows.
-
 # duplicate feeders are reported when grade_order is omitted
 
     Code
@@ -143,7 +141,7 @@
       ! The ratio column of `ratios` must be numeric.
       x ratio is <character>.
 
-# an all-NA (logical) ratio column is rejected as non-numeric
+---
 
     Code
       progression_matrix(r)
@@ -171,7 +169,7 @@
       x Found 1 infinite value.
       i An infinite ratio comes from a zero-enrollment feeder grade; drop or adjust it before building the matrix.
 
-# progression_matrix warns on NA ratios and keeps them in the matrix
+# progression_matrix warns on NA and NaN ratios and keeps them
 
     Code
       invisible(progression_matrix(r))
@@ -179,16 +177,6 @@
       Warning:
       1 ratio in `ratios` is NA or NaN.
       ! Grade fed by this ratio will project as NA.
-
-# progression_matrix rejects a transition feeding the entry grade
-
-    Code
-      progression_matrix(r, grade_order = c("K", "1", "2"))
-    Condition
-      Error in `progression_matrix()`:
-      ! Each ratio in `ratios` must feed the next grade up in `grade_order`.
-      x Non-adjacent transition: "2 -> K".
-      i Grade order: K, 1, and 2.
 
 # progression_matrix rejects skipped and backward transitions
 
@@ -198,16 +186,6 @@
       Error in `progression_matrix()`:
       ! Each ratio in `ratios` must feed the next grade up in `grade_order`.
       x Non-adjacent transitions: "K -> 2" and "2 -> 1".
-      i Grade order: K, 1, and 2.
-
-# branching transitions are rejected with explicit grade_order
-
-    Code
-      progression_matrix(r, grade_order = c("K", "1", "2"))
-    Condition
-      Error in `progression_matrix()`:
-      ! Each ratio in `ratios` must feed the next grade up in `grade_order`.
-      x Non-adjacent transition: "K -> 2".
       i Grade order: K, 1, and 2.
 
 # chain_order reports branching transitions

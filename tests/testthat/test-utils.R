@@ -1,17 +1,5 @@
-test_that("resolve_grade_order uses factor levels", {
-  g <- factor(c("1", "K", "2"), levels = c("K", "1", "2"))
-  expect_identical(resolve_grade_order(g), c("K", "1", "2"))
-})
-
 test_that("resolve_grade_order sorts numeric grades numerically", {
   expect_identical(resolve_grade_order(c(10, 2, 1)), c("1", "2", "10"))
-})
-
-test_that("resolve_grade_order honours explicit grade_order", {
-  expect_identical(
-    resolve_grade_order(c("1", "K", "2"), grade_order = c("K", "1", "2")),
-    c("K", "1", "2")
-  )
 })
 
 test_that("summarise_ratios returns NA_real_ for all-NA rows", {
@@ -82,33 +70,6 @@ test_that("weighted summaries return NA when observations have zero weight", {
   )
 })
 
-test_that("as_base_vector aligns a data frame to the grade order", {
-  df <- data.frame(
-    year = 2023,
-    grade = c("2", "K", "1"),
-    enrollment = c(91, 120, 99)
-  )
-  expect_identical(
-    as_base_vector(df, c("K", "1", "2")),
-    c(K = 120, `1` = 99, `2` = 91)
-  )
-})
-
-test_that("as_base_vector accepts a named numeric vector", {
-  v <- c(K = 120, `1` = 99, `2` = 91)
-  expect_identical(as_base_vector(v, c("K", "1", "2")), v)
-})
-
-test_that("base_year derives the year from a single-year base data frame", {
-  df <- data.frame(year = 2023, grade = "K", enrollment = 120)
-  expect_identical(base_year(df), 2023)
-})
-
-test_that("base_year returns NULL when base has no year column", {
-  expect_null(base_year(c(K = 120))) # not a data frame
-  expect_null(base_year(data.frame(grade = "K", enrollment = 120))) # no column
-})
-
 test_that("base_year rejects invalid years", {
   invalid <- list(c(2022, 2023), "spring", NA_real_, Inf, 2023.5)
   for (year in invalid) {
@@ -127,10 +88,6 @@ test_that("base_year rejects invalid years", {
     )),
     error = TRUE
   )
-})
-
-test_that("as_entry_vector returns a validated numeric vector", {
-  expect_identical(as_entry_vector(c(130, 140), 2), c(130, 140))
 })
 
 test_that("as_entry_vector accepts a data frame value column", {
@@ -198,13 +155,6 @@ test_that("as_base_vector errors on missing grade", {
   )
 })
 
-test_that("as_entry_vector errors on length mismatch", {
-  expect_enrollcast_error(
-    as_entry_vector(c(130, 140), 3),
-    class = "enrollcast_error_entry_length"
-  )
-})
-
 test_that("as_base_vector warns on extra grades", {
   v <- c(K = 120, `1` = 99, `2` = 91, `3` = 50)
   expect_snapshot(invisible(as_base_vector(v, c("K", "1", "2"))))
@@ -225,6 +175,7 @@ test_that("as_base_vector rejects invalid enrollment values", {
   invalid <- list(
     c(K = NA_real_, `1` = 99, `2` = 91),
     c(K = Inf, `1` = 99, `2` = 91),
+    c(K = 120, `1` = 99, `2` = 91, extra = Inf),
     data.frame(grade = c("K", "1", "2"), enrollment = c("120", "99", "91"))
   )
   for (base in invalid) {
@@ -236,14 +187,6 @@ test_that("as_base_vector rejects invalid enrollment values", {
   expect_snapshot(
     as_base_vector(c(K = NA_real_, `1` = 99, `2` = 91), c("K", "1", "2")),
     error = TRUE
-  )
-})
-
-test_that("as_base_vector validates enrollment on extra grades", {
-  base <- c(K = 120, `1` = 99, `2` = 91, extra = Inf)
-  expect_error(
-    as_base_vector(base, c("K", "1", "2")),
-    class = "enrollcast_error_base_values"
   )
 })
 
@@ -292,11 +235,6 @@ test_that("as_entry_vector rejects invalid values without coercion", {
   expect_snapshot(as_entry_vector(c(130, NA_real_), 2), error = TRUE)
 })
 
-test_that("summarise_ratios last returns NA when all transitions are NA", {
-  R <- matrix(NA_real_, nrow = 1, dimnames = list("1", "2023"))
-  expect_identical(summarise_ratios(R, "last"), c("1" = NA_real_))
-})
-
 test_that("summarise_ratios last warns only where an older ratio is used", {
   R <- rbind(
     "1" = c(0.7, 0.8, NA),
@@ -341,60 +279,31 @@ test_that("summarise_ratios last works without column names or grade order", {
 })
 
 test_that("summarise_ratios last lists every grade pair when >20 share a transition", {
-  n_shared <- 25
-  grade_order <- paste0("G", 0:(n_shared + 1))
-  grade_order[12] <- "{G11}"
-  shared_values <- 0.5 + seq_len(n_shared) / 100
-  R <- rbind(
-    cbind(0.4, shared_values, NA_real_),
-    c(0.3, NA_real_, NA_real_)
-  )
-  rownames(R) <- grade_order[-1]
-  colnames(R) <- 2021:2023
+  grade_order <- replace(paste0("G", 0:26), 12, "{G11}")
+  shared_values <- 0.5 + 1:25 / 100
+  R <- rbind(cbind(0.4, shared_values, NA_real_), c(0.3, NA_real_, NA_real_))
+  dimnames(R) <- list(grade_order[-1], 2021:2023)
 
-  warnings <- list()
-  res <- withCallingHandlers(
-    summarise_ratios(R, "last", grade_order = grade_order),
-    warning = function(w) {
-      warnings[[length(warnings) + 1L]] <<- w
-      invokeRestart("muffleWarning")
-    }
+  expect_no_warning(
+    w <- expect_warning(
+      res <- summarise_ratios(R, "last", grade_order = grade_order),
+      class = "enrollcast_warning_last_fallback"
+    )
   )
-  expect_length(warnings, 1L)
-  expect_s3_class(warnings[[1]], "enrollcast_warning_last_fallback")
   expect_identical(unname(res), c(shared_values, 0.3))
 
-  msg <- gsub("[[:space:]]+", " ", conditionMessage(warnings[[1]]))
-  expect_false(grepl("\u2026", msg, fixed = TRUE))
-  expected_pairs <- paste0(
-    grade_order[-length(grade_order)],
-    " -> ",
-    grade_order[-1]
-  )
-  shared_pairs <- expected_pairs[seq_len(n_shared)]
-  older_pair <- expected_pairs[[n_shared + 1]]
-
-  pos_2022 <- regexpr("Used 2021 -> 2022 for ", msg, fixed = TRUE)[[1]]
-  pos_2021 <- regexpr("Used 2020 -> 2021 for ", msg, fixed = TRUE)[[1]]
-  expect_true(pos_2022 > 0 && pos_2021 > pos_2022)
-
-  for (pair in shared_pairs) {
-    hits <- gregexpr(paste0('"', pair, '"'), msg, fixed = TRUE)[[1]]
-    expect_identical(length(hits[hits > 0]), 1L)
-    expect_true(hits[[1]] > pos_2022 && hits[[1]] < pos_2021)
+  # The quoted grade pairs listed after "Used <transition> for".
+  listed_for <- function(transition) {
+    msg <- gsub("[[:space:]]+", " ", conditionMessage(w))
+    group <- sub(paste0(".*Used ", transition, " for "), "", msg)
+    group <- sub(" (Used|! Used|i If) .*", "", group)
+    gsub('"', "", regmatches(group, gregexpr('"[^"]+"', group))[[1]])
   }
-  older_hits <- gregexpr(paste0('"', older_pair, '"'), msg, fixed = TRUE)[[1]]
-  expect_identical(length(older_hits[older_hits > 0]), 1L)
-  expect_true(older_hits[[1]] > pos_2021)
-})
-
-test_that("summarise_ratios last shows braces in grade labels as they are", {
-  R <- matrix(c(0.9, NA), nrow = 1, dimnames = list("{1}", 2022:2023))
-  expect_warning(
-    summarise_ratios(R, "last", grade_order = c("{K}", "{1}")),
-    regexp = "\\{K\\} -> \\{1\\}",
-    class = "enrollcast_warning_last_fallback"
-  )
+  pairs <- paste(grade_order[-27], "->", grade_order[-1])
+  expect_identical(listed_for("2021 -> 2022"), pairs[1:25])
+  expect_identical(listed_for("2020 -> 2021"), pairs[26])
+  # The newest transition is listed first.
+  expect_match(conditionMessage(w), "Used 2021 -> 2022.*Used 2020 -> 2021")
 })
 
 test_that("summarise_ratios weighted errors when weights are missing", {

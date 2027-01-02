@@ -1,4 +1,4 @@
-# omitting entry warns
+# omitting entry warns and holds the entry grade constant
 
     Code
       invisible(project_enrollment(proj_base(), proj_ratios(), horizon = 2))
@@ -19,16 +19,7 @@
 # horizon must be a positive integer
 
     Code
-      project_enrollment(proj_base(), proj_ratios(), horizon = 0, entry = 1)
-    Condition
-      Error in `project_enrollment()`:
-      ! `horizon` must be a single positive integer.
-      x You supplied 0.
-
----
-
-    Code
-      project_enrollment(proj_base(), proj_ratios(), horizon = 1.5, entry = 1)
+      project_with(1.5)
     Condition
       Error in `project_enrollment()`:
       ! `horizon` must be a single positive integer.
@@ -37,44 +28,7 @@
 ---
 
     Code
-      project_enrollment(proj_base(), proj_ratios(), horizon = .Machine$integer.max +
-        1, entry = 1)
-    Condition
-      Error in `project_enrollment()`:
-      ! `horizon` must be a single positive integer.
-      x You supplied 2147483648.
-
----
-
-    Code
-      project_enrollment(proj_base(), proj_ratios(), horizon = NA_real_)
-    Condition
-      Error in `project_enrollment()`:
-      ! `horizon` must be a single positive integer.
-      x You supplied NA.
-
----
-
-    Code
-      project_enrollment(proj_base(), proj_ratios(), horizon = Inf)
-    Condition
-      Error in `project_enrollment()`:
-      ! `horizon` must be a single positive integer.
-      x You supplied Inf.
-
----
-
-    Code
-      project_enrollment(proj_base(), proj_ratios(), horizon = "1")
-    Condition
-      Error in `project_enrollment()`:
-      ! `horizon` must be a single positive integer.
-      x You supplied "1".
-
----
-
-    Code
-      project_enrollment(proj_base(), proj_ratios(), horizon = c(1, 2))
+      project_with(c(1, 2))
     Condition
       Error in `project_enrollment()`:
       ! `horizon` must be a single positive integer.
@@ -83,20 +37,11 @@
 ---
 
     Code
-      project_enrollment(proj_base(), proj_ratios(), horizon = NULL)
+      project_with(NULL)
     Condition
       Error in `project_enrollment()`:
       ! `horizon` must be a single positive integer.
       x You supplied NULL of length 0.
-
----
-
-    Code
-      project_enrollment(proj_base(), proj_ratios(), horizon = matrix(0))
-    Condition
-      Error in `project_enrollment()`:
-      ! `horizon` must be a single positive integer.
-      x You supplied 0.
 
 # base enrollment cannot contain NA
 
@@ -105,6 +50,15 @@
     Condition
       Error in `project_enrollment()`:
       ! `base` enrollment must be numeric, finite, and non-missing.
+
+# a base data frame must have an enrollment column
+
+    Code
+      project_enrollment(data.frame(grade = c("K", "1", "2")), proj_ratios(),
+      horizon = 1, entry = 130)
+    Condition
+      Error in `project_enrollment()`:
+      ! `base` is missing required column: enrollment.
 
 # start_year must be one finite integer
 
@@ -140,7 +94,7 @@
       Error in `project_enrollment()`:
       ! `base` year must contain one finite integer value.
 
-# schedule and ratios are mutually exclusive
+# schedule can't be combined with ratios or entry
 
     Code
       project_enrollment(proj_base(), ratios = proj_ratios(), schedule = sched)
@@ -148,6 +102,15 @@
       Error in `project_enrollment()`:
       ! Supply either `ratios`/`entry` or `schedule`, not both.
       x You also supplied `ratios`.
+
+---
+
+    Code
+      project_enrollment(proj_base(), entry = 130, schedule = sched)
+    Condition
+      Error in `project_enrollment()`:
+      ! Supply either `ratios`/`entry` or `schedule`, not both.
+      x You also supplied `entry`.
 
 # project_enrollment needs ratios or a schedule
 
@@ -176,16 +139,6 @@
       Error in `project_enrollment()`:
       ! Each `schedule` step matrix must contain non-negative numeric values or NA/NaN, without infinite values.
 
-# schedule matrices allow NA coefficients
-
-    Code
-      invisible(project_enrollment(proj_base(), schedule = schedule))
-    Condition
-      Warning:
-      1 missing matrix coefficient was found in `schedule`.
-      ! Affected step: 1.
-      i Missing coefficients are preserved and may propagate into later grades and years.
-
 # schedule matrices allow missing coefficients with one warning
 
     Code
@@ -195,6 +148,44 @@
       2 missing matrix coefficients were found in `schedule`.
       ! Affected steps: 1 and 2.
       i Missing coefficients are preserved and may propagate into later grades and years.
+
+---
+
+    Code
+      invisible(project_enrollment(proj_base(), schedule = schedule[1]))
+    Condition
+      Warning:
+      1 missing matrix coefficient was found in `schedule`.
+      ! Affected step: 1.
+      i Missing coefficients are preserved and may propagate into later grades and years.
+
+# schedule structural errors pre-empt missing-value warnings
+
+    Code
+      check_schedule(schedule)
+    Condition
+      Error:
+      ! All `schedule` step matrices must share the same grade dimnames in the same order.
+      i Step 1 grades: "K", "1", and "2".
+      x Differing step: 2.
+
+# schedule matrix grade names must be present and unique
+
+    Code
+      check_step(list(matrix = missing_rownames))
+    Condition
+      Error:
+      ! Each `schedule` step matrix must have present, unique, identical row and column names in the same order.
+      x This matrix is missing row or column names.
+
+---
+
+    Code
+      check_step(list(matrix = mismatched))
+    Condition
+      Error:
+      ! Each `schedule` step matrix must have present, unique, identical row and column names in the same order.
+      x Row names "K", "1", and "2" and column names "K", "1", and "3" are invalid or do not match.
 
 # check_step rejects a non-list step
 
@@ -213,24 +204,6 @@
       Error:
       ! Each `schedule` step matrix must be square.
       x This matrix is 3x1.
-
-# check_step rejects a matrix with no row names
-
-    Code
-      check_step(list(matrix = m))
-    Condition
-      Error:
-      ! Each `schedule` step matrix must have present, unique, identical row and column names in the same order.
-      x This matrix is missing row or column names.
-
-# check_step rejects a matrix with mismatched row and col names
-
-    Code
-      check_step(list(matrix = m))
-    Condition
-      Error:
-      ! Each `schedule` step matrix must have present, unique, identical row and column names in the same order.
-      x Row names "K" and "1" and column names "K" and "2" are invalid or do not match.
 
 # check_step rejects an invalid step entry
 
@@ -258,16 +231,6 @@
       Error:
       ! `schedule` must be a non-empty <list> of projection steps.
       x You supplied an empty list.
-
-# check_schedule rejects inconsistent grade dimnames
-
-    Code
-      check_schedule(sched)
-    Condition
-      Error:
-      ! All `schedule` step matrices must share the same grade dimnames in the same order.
-      i Step 1 grades: "K", "1", and "2".
-      x Differing step: 2.
 
 # step totals are validated before projection
 
