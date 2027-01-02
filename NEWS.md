@@ -1,4 +1,4 @@
-# enrollcast (development version)
+# enrollcast 0.2.1
 
 * The vignette, help pages, and README are rewritten in plainer language.
 * The vignette explains what a projection can and can't tell you, and how to
